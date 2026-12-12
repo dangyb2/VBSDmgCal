@@ -237,8 +237,8 @@ public class OneTurnFight {
         ) {
             numerator = (2 * attacker.getCombatStats().getAtk() + 5) * Math.sqrt(attacker.maxHp);
             double best = Math.max(1, numerator / denominator);
-            double loss = Math.max(1, best - res);
-            res = Math.max(1, res - loss * (1 - maxPowerAttack));
+            double loss = best-res;
+            res = Math.min(res+loss*maxPowerAttack,best);
         }
         return res;
     }
@@ -320,73 +320,93 @@ public class OneTurnFight {
         int hp=self.getCombatStats().getHp();
          self.getCombatStats().setHp(Math.min(hp+(int)(hp*self.getSkill(Skill.VAMPIRIC_ATTACK)/100.0), self.maxHp));
     }
-    // ── Main Calculation ──────────────────────────────────────────────────────
-    private static double hit(Combatant attacker, Combatant defender, double hitChance, int defNonCrit, int defCrit, double critChance, double totalCritMul, double totalMul) {
-        //Ranged Attack don't get countered
-        if (!attacker.isAttacker() && isRanged(defender, attacker)) {
-            return 0;
-        }
-        if (hitChance <= 0)
-            return 0;
-        double normalDmg = baseDmgFormula(attacker, defNonCrit) * totalMul;
-        double critDmg = (baseDmgFormula(attacker, defCrit) * totalCritMul) * totalMul;
-        return ((critDmg * critChance) + (normalDmg * (1.0 - critChance)));
-    }
-
-    public static DamageResult dmgCal(Unit attackerUnit, Unit defenderUnit, TimeOfDay timeOfDay) {
-        Objects.requireNonNull(attackerUnit);
-        Objects.requireNonNull(defenderUnit);
-        Combatant attacker = new Combatant(attackerUnit,true);
-        Combatant defender = new Combatant(defenderUnit,false);
-        if (attacker.hasSkill(Skill.DEFENSE_ONLY) && !isRanged(attacker, defender))
-            return DamageResult.ZERO;
-        buildStats(attacker, defender, timeOfDay);
-        buildStats(defender, attacker, timeOfDay);
-        double attackerHitChance = calculateHitChance(defender, attacker);
+    /** The attacker's strike: Helmet Split / Dimensional Slash reduce the defender's defense. */
+    private static Strike buildAttackProfile(Combatant attacker, Combatant defender) {
         double modHS = (100.0 - attacker.getSkill(Skill.HELMET_SPLIT)) / 100.0; // HS and DS only work on attacker
         double modDSl = Math.min(100, 100.0 - attacker.getSkill(Skill.DIMENSIONAL_SLASH)
                 + defender.getSkill(Skill.DIMENSIONAL_BARRIER)) / 100.0;
-        int defenderDefenseNonCrit = (int) (defender.getCombatStats().getDef() * modHS * modDSl);
-        CritStats attackerCrit = critStats(attacker, defender, defenderDefenseNonCrit);
-        double attackerTotalMul = calculateDamageMultiplier(attacker)
+        int defNonCrit = (int) (defender.getCombatStats().getDef() * modHS * modDSl);
+
+        double totalMul = calculateDamageMultiplier(attacker)
                 * calculateDefenderMitigation(defender, attacker)
                 * calculateSlayMultiplier(attacker, defender);
 
-        double defenderHitChance = calculateHitChance(attacker, defender);
-        int attackerDefenseNonCrit = attacker.getCombatStats().getDef();
-        CritStats defenderCrit = critStats(defender, attacker, attackerDefenseNonCrit);
-        double defenderTotalMul = calculateDamageMultiplier(defender)
+        return toStrike(attacker, defender, defNonCrit, totalMul);
+    }
+
+    /** The defender's counter-strike: no defense reduction, and damage is divided by the counter reduction. */
+    private static Strike buildCounterProfile(Combatant defender, Combatant attacker) {
+        int defNonCrit = attacker.getCombatStats().getDef();
+
+        double totalMul = calculateDamageMultiplier(defender)
                 * calculateDefenderMitigation(attacker, defender)
                 * calculateSlayMultiplier(defender, attacker) / COUNTER_ATTACK_REDUCTION_MODIFIER;
+
+        return toStrike(defender, attacker, defNonCrit, totalMul);
+    }
+
+    private static Strike toStrike(Combatant striker, Combatant target, int defNonCrit, double totalMul) {
+        CritStats crit = critStats(striker, target, defNonCrit);
+        return new Strike(defNonCrit, crit.defCrit(), crit.critChance(), crit.critMul(),
+                totalMul, calculateHitChance(target, striker));
+    }
+    // ── Main Calculation ──────────────────────────────────────────────────────
+    /** Expected raw damage of one hit, before the hit-chance multiplier is applied by the caller. */
+    private static double hit(Combatant striker, Combatant target, Strike strike) {
+        // Ranged attacks don't get countered
+        if (!striker.isAttacker() && isRanged(target, striker)) return 0;
+        if (strike.hitChance() <= 0) return 0;
+
+        double normalDmg = baseDmgFormula(striker, strike.defNonCrit()) * strike.totalMul();
+        double critDmg = (baseDmgFormula(striker, strike.defCrit()) * strike.critMul()) * strike.totalMul();
+        return (critDmg * strike.critChance()) + (normalDmg * (1.0 - strike.critChance()));
+    }
+    public static DamageResult dmgCal(Unit attackerUnit, Unit defenderUnit, TimeOfDay timeOfDay) {
+        Objects.requireNonNull(attackerUnit);
+        Objects.requireNonNull(defenderUnit);
+        Combatant attacker = new Combatant(attackerUnit, true);
+        Combatant defender = new Combatant(defenderUnit, false);
+        if (attacker.hasSkill(Skill.DEFENSE_ONLY) && !isRanged(attacker, defender))
+            return DamageResult.ZERO;
+
+        buildStats(attacker, defender, timeOfDay);
+        buildStats(defender, attacker, timeOfDay);
+
+        Strike attack = buildAttackProfile(attacker, defender);
+        Strike counter = buildCounterProfile(defender, attacker);
 
         // 1 base hit + Added Attack (percent of an extra hit) + Legion extra hits
         double totalHits = 1
                 + attacker.getSkill(Skill.ADDED_ATTACK) / 100.0
                 + Math.max(0, attacker.getSkill(Skill.LEGION_ATTACK) - 1);
-        double avgDmg = 0;
-        double avgDmgTaken = 0;
 
         double atkDragonScale = dragonScaleFactor(attacker, defender);
         double defDragonScale = dragonScaleFactor(defender, attacker);
+
+        double avgDmg = 0;
+        double avgDmgTaken = 0;
         for (double left = totalHits; left > 1e-9; left--) {
             double weight = Math.min(1.0, left);   // the last hit may be partial
-            double rawDealt = hit(attacker, defender, attackerHitChance, defenderDefenseNonCrit,
-                    attackerCrit.defCrit(), attackerCrit.critChance(), attackerCrit.critMul(), attackerTotalMul) * weight;
-            double rawTaken = hit(defender, attacker, defenderHitChance, attackerDefenseNonCrit,
-                    defenderCrit.defCrit(), defenderCrit.critChance(), defenderCrit.critMul(), defenderTotalMul) * weight;
-            double dealt = rawDealt < rawTaken * defDragonScale ? 0 : rawDealt * attackerHitChance;
-            double taken = rawTaken < rawDealt * atkDragonScale ? 0 : rawTaken * defenderHitChance;
+            double rawDealt = hit(attacker, defender, attack) * weight;
+            double rawTaken = hit(defender, attacker, counter) * weight;
+
+            double dealt = rawDealt < rawTaken * defDragonScale ? 0 : rawDealt * attack.hitChance();
+            double taken = rawTaken < rawDealt * atkDragonScale ? 0 : rawTaken * counter.hitChance();
+
             defender.getCombatStats().setHp((int) (defender.getCombatStats().getHp() - dealt));
             attacker.getCombatStats().setHp((int) (attacker.getCombatStats().getHp() - taken));
-            vamp(dealt,attacker,defender);
-            vamp(taken,defender,attacker);
+            vamp(dealt, attacker, defender);
+            vamp(taken, defender, attacker);
             avgDmg += dealt;
-            avgDmgTaken+=taken;
+            avgDmgTaken += taken;
         }
 
-        return new DamageResult(attackerHitChance * 100.0, attackerCrit.critChance() * 100.0, avgDmg,avgDmgTaken);
+        return new DamageResult(attack.hitChance() * 100.0, attack.critChance() * 100.0, avgDmg, avgDmgTaken);
     }
 
     private record CritStats(int defCrit, double critMul, double critChance) {
+    }
+    private record Strike(int defNonCrit, int defCrit, double critChance, double critMul,
+                          double totalMul, double hitChance) {
     }
 }

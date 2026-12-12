@@ -54,9 +54,6 @@ public class Combatant {
     boolean hasSlay(@NotNull Race race) {
         return skills.getSlay(race)>0;
     }
-    MutableUnitStats getStats() {
-        return combatStats;
-    }
 
     public boolean isAttacker() {
         return isAttacker;
