@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.image.Image?>
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="vbsdmgcal.controller.DmgCalController"
+      stylesheets="@../css/style.css">
+    <VBox alignment="CENTER" styleClass="bottom-bar">
+        <MenuBar>
+            <Menu text="File">
+                <MenuItem fx:id="saveMenuItem" text="Save" onAction="#onSaveButtonClick"/>
+                <MenuItem fx:id="saveAsMenuItem" text="Save AS" onAction="#onSaveAsButtonClick"/>
+                <MenuItem fx:id="saveAllMenuItem" text="Save All" onAction="#onSaveAllButtonClick"/>
+                <MenuItem text="Load" onAction="#onLoadButtonClick"/>
+                <MenuItem text="Load Folder" onAction="#onLoadFolderClick"/>
+            </Menu>
+        </MenuBar>
+        <ComboBox fx:id="timeOfDayCombo" prefWidth="120"/>
+    </VBox>
+
+    <!-- Main panels -->
+    <HBox spacing="12" VBox.vgrow="ALWAYS">
+        <padding>
+            <Insets top="12" right="12" left="12"/>
+        </padding>
+
+        <!-- Attacker Panel -->
+        <VBox HBox.hgrow="ALWAYS" styleClass="panel">
+
+            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="panel-header">
+                <Label>
+                    <graphic>
+                        <ImageView fitHeight="16" fitWidth="16" preserveRatio="true">
+                            <Image url="@../icons/attacker.png"/>
+                        </ImageView>
+                    </graphic>
+                </Label>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="+ Add" styleClass="small" onAction="#onAddAttackerClick"/>
+            </HBox>
+
+            <ListView fx:id="attackerView" styleClass="panel-list" VBox.vgrow="ALWAYS"/>
+
+            <HBox spacing="6" styleClass="panel-footer">
+                <Button fx:id="dupAttackerB" text="Duplicate" onAction="#onDuplicateAttackerClick" maxWidth="Infinity"
+                        HBox.hgrow="ALWAYS"/>
+                <Button fx:id="editAttackerB" text="Edit" onAction="#onEditAttackerClick" maxWidth="Infinity"
+                        HBox.hgrow="ALWAYS"/>
+                <Button fx:id="removeAttackerB" text="Remove" styleClass="danger" onAction="#onRemoveAttackerClick"
+                        maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            </HBox>
+        </VBox>
+
+        <!-- Defender Panel -->
+        <VBox HBox.hgrow="ALWAYS" styleClass="panel">
+
+            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="panel-header">
+                <Label>
+                    <graphic>
+                        <ImageView fitHeight="16" fitWidth="16" preserveRatio="true">
+                            <Image url="@../icons/defender.png"/>
+                        </ImageView>
+                    </graphic>
+                </Label>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="+ Add" styleClass="small" onAction="#onAddDefenderClick"/>
+            </HBox>
+
+            <ListView fx:id="defenderView" styleClass="panel-list" VBox.vgrow="ALWAYS"/>
+
+            <HBox spacing="6" styleClass="panel-footer">
+                <Button fx:id="dupDefenderB" text="Duplicate" onAction="#onDuplicateDefenderClick" maxWidth="Infinity"
+                        HBox.hgrow="ALWAYS"/>
+                <Button fx:id="editDefenderB" text="Edit" onAction="#onEditDefenderClick" maxWidth="Infinity"
+                        HBox.hgrow="ALWAYS"/>
+                <Button fx:id="removeDefenderB" text="Remove" styleClass="danger" onAction="#onRemoveDefenderClick"
+                        maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            </HBox>
+        </VBox>
+    </HBox>
+    <VBox alignment="CENTER" styleClass="bottom-bar">
+        <Button fx:id="calB" text="Calculate" prefWidth="200" prefHeight="50" styleClass="primary, calculate"
+                onAction="#onCalculateButtonClick"/>
+    </VBox>
+
+</VBox>

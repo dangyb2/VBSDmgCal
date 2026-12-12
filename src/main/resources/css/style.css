@@ -1,0 +1,256 @@
+
+.root {
+    -fx-font-size: 13px;
+    -fx-base: #302920;
+    -fx-background: #302920;
+    -fx-control-inner-background: #3a3228;
+    -fx-focus-color: #5b9bd5;
+    -fx-faint-focus-color: #5b9bd522;
+
+    -bg-deep:    #241f18;
+    -bg:         #302920;
+    -bg-raised:  #3a3228;
+    -bg-selected:#4a3f32;
+    -border:     #453b2e;
+    -text:       #f0ebe5;
+    -text-muted: #a89f94;
+
+    -source-base:      #ffffff;
+    -source-equipment: #c9b500;
+    -source-leader:    #40e0d0;
+    -source-title:     #ff5c5c;
+}
+.button {
+    -fx-background-color: -bg-raised;
+    -fx-background-radius: 3;
+    -fx-border-color: -border;
+    -fx-border-radius: 3;
+    -fx-text-fill: -text;
+    -fx-cursor: hand;
+}
+.button:hover   { -fx-background-color: -bg-selected; -fx-border-color: #5a4d3c; }
+
+
+.button:pressed { -fx-background-color: -bg-deep; }
+
+.button:disabled { -fx-opacity: 0.5; }
+
+
+/* Small button, e.g. "+ Add" in panel headers */
+.button.small {
+    -fx-font-size: 12px;
+    -fx-padding: 3 10 3 10;
+}
+
+/* Primary action: OK, Calculate */
+.button.primary {
+    -fx-background-color: #1a5aaa;
+    -fx-border-color: transparent;
+    -fx-text-fill: white;
+}
+
+.button.primary:hover {
+    -fx-background-color: #164d90;
+}
+
+.button.primary:pressed {
+    -fx-background-color: #123f77;
+}
+
+/* Bigger variant for the main Calculate button */
+.button.calculate {
+    -fx-font-size: 13px;
+    -fx-padding: 7 28 7 28;
+    -fx-background-radius: 4;
+}
+
+/* Destructive action text colour (Remove) */
+.button.danger  { -fx-text-fill: #ff7a5c; }
+
+.button.danger:hover { -fx-background-color: #4a2a22; -fx-border-color: #7a3f30; }
+
+/* Text inputs */
+.text-field {
+    -fx-background-color: -bg-deep;
+    -fx-background-radius: 3;
+    -fx-border-color: -border;
+    -fx-border-radius: 3;
+    -fx-text-fill: -text;
+    -fx-prompt-text-fill: -text-muted;
+}
+.text-field:focused  { -fx-border-color: #5b9bd5; }
+.text-field:disabled { -fx-background-color: -bg; }
+
+.combo-box-base {
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
+}
+
+/* DmgCal panels */
+.panel         { -fx-background-color: -bg; -fx-background-radius: 4; -fx-border-color: -border; -fx-border-width: 1; -fx-border-radius: 4; }
+.panel-header  { -fx-background-color: -bg-raised; -fx-border-color: -border; -fx-border-width: 0 0 1 0; -fx-padding: 8 12 8 12; }
+.panel-footer  { -fx-background-color: -bg-raised; -fx-border-color: -border; -fx-border-width: 1 0 0 0; -fx-padding: 6 8 6 8; }
+
+.panel-list {
+    -fx-background-color: -bg;
+    -fx-border-width: 0;
+    -fx-background-insets: 0;
+    -fx-padding: 6;
+}
+.panel-list .list-cell { -fx-background-color: transparent; }
+.panel-list .list-cell:filled:selected,
+.panel-list .list-cell:filled:selected:focused { -fx-background-color: -bg-selected; }
+
+.unit-cell:filled {
+    -fx-padding: 8 10 8 10;
+    -fx-border-color: transparent transparent -border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.unit-name {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text;
+}
+
+.unit-name {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f0ebe5;
+}
+.panel-list .list-cell:filled:selected:focused {
+    -fx-background-color: #4a3f32;
+}
+.panel-list .list-cell:filled:selected:focused {
+    -fx-background-color: #d6e4f5;
+    -fx-text-fill: #111111;
+}
+
+.bottom-bar {
+    -fx-padding: 10 12 10 12;
+}
+
+/* ---------- Table window ------------------------------------------------- */
+.search-label {
+    -fx-font-weight: bold;
+}
+
+.table-view {
+    -fx-border-color: #cccccc;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+}
+
+.table-view .column-header,
+.table-view .filler { -fx-background-color: -bg-raised; }
+.table-view .table-row-cell:selected,
+.table-view .table-row-cell:filled:selected:focused { -fx-background-color: -bg-selected; }
+.table-view .table-row-cell:selected .text,
+.table-view .table-row-cell:selected .table-cell { -fx-text-fill: -text; }
+/* ---------- Race / RaceSkill dialogs ------------------------------------ */
+
+/* Race / RaceSkill dialogs */
+.dialog-root { -fx-background-color: -bg; }
+
+.choice-pane .check-box,
+.choice-pane .toggle-button,
+.choice-pane .radio-button {
+    -fx-font-size: 12px;
+}
+
+.choice-pane .toggle-button:selected {
+    -fx-background-color: #1a5aaa;
+    -fx-text-fill: white;
+}
+
+
+/* UnitDialog */
+.unit-dialog    { -fx-background-color: -bg-deep; }
+.sidebar        { -fx-background-color: -bg; -fx-border-color: -border; -fx-border-width: 0 1 0 0; }
+.sidebar-scroll { -fx-background-color: -bg; -fx-border-width: 0; }
+.sidebar-scroll > .viewport { -fx-background-color: -bg; }
+.section        { -fx-padding: 12; -fx-border-color: -border; -fx-border-width: 0 0 1 0; }
+.field-label    { -fx-font-size: 12px; -fx-text-fill: -text-muted; -fx-alignment: CENTER_RIGHT; }
+.check-label    { -fx-font-size: 12px; -fx-text-fill: -text-muted; }
+.footer         { -fx-background-color: -bg-raised; -fx-border-color: -border; -fx-border-width: 1 0 0 0; -fx-padding: 10 12 10 12; }
+.content-pane   { -fx-background-color: -bg; -fx-padding: 12; }
+.toolbar-row {
+    -fx-padding: 0 0 8 0;
+}
+
+.content-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-width: 0;
+}
+
+.content-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.skill-box {
+    -fx-padding: 5;
+}
+/* ---------- Unit list cells (DmgCal) ---------- */
+.unit-cell:filled {
+    -fx-padding: 8 10 8 10;
+    -fx-border-color: transparent transparent #eeeeee transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.unit-name {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2c3e50;
+}
+
+.loadout-text {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.loadout-sep {
+    -fx-font-size: 12px;
+    -fx-fill: #999999;
+}
+
+.stat {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+.stat-hp  { -fx-text-fill: #27ae60; }
+.stat-atk { -fx-text-fill: #de1c0b; }
+.stat-def { -fx-text-fill: #d1731f; }
+.stat-spd { -fx-text-fill: #0fbf9d; }
+
+/* ---------- Skill rows (UnitDialog) ---------- */
+.skill-line {
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 6 10 6 10;
+}
+
+.skill-value {
+    -fx-pref-width: 50;
+    -fx-alignment: CENTER_RIGHT;
+}
+
+.skill-name {
+    -fx-font-weight: bold;
+    /* no -fx-effect */
+}
+/* Source colours */
+.skill-name.source-base      { -fx-text-fill: -source-base; }
+.skill-name.source-equipment { -fx-text-fill: -source-equipment; }
+.skill-name.source-leader    { -fx-text-fill: -source-leader; }
+.skill-name.source-title     { -fx-text-fill: -source-title; }
+
+/* Inactive (value 0) */
+.skill-line:inactive {
+    -fx-opacity: 0.75;
+}
+.skill-line:inactive .skill-name {
+    -fx-text-fill: #a89f94;
+}
+/* Unit list (DmgCal) */
+.unit-name.source-leader       { -fx-text-fill: -source-leader; }
+.loadout-text.source-title     { -fx-fill: -source-title; }
+.loadout-text.source-equipment { -fx-fill: -source-equipment; }

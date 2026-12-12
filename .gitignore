@@ -1,0 +1,14 @@
+# Build output
+target/
+dist/
+input/
+out/
+
+# IntelliJ
+.idea/
+*.iml
+
+# Runtime / user-generated files
+runtime/
+Attackers/
+Defenders/

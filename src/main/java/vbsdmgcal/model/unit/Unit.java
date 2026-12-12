@@ -1,0 +1,248 @@
+package vbsdmgcal.model.unit;
+
+import org.jetbrains.annotations.NotNull;
+import vbsdmgcal.model.equipment.*;
+import vbsdmgcal.model.race.Race;
+import vbsdmgcal.model.skill.AssistSkillInstance;
+import vbsdmgcal.model.skill.Skill;
+import vbsdmgcal.model.skill.SkillLoadOut;
+import vbsdmgcal.model.stats.NonUnitStats;
+import vbsdmgcal.model.title.Title;
+import vbsdmgcal.model.stats.MutableUnitStats;
+import vbsdmgcal.model.stats.UnitStats;
+import vbsdmgcal.model.stats.UnitStatsModifier;
+
+import java.util.*;
+
+public abstract class Unit {
+    @NotNull
+    protected final String templateId;
+    @NotNull
+    protected String name;
+    @NotNull
+    protected final UnitStats baseStats;
+    protected UnitStatsModifier modifiers = new UnitStatsModifier();
+    protected int exp = 0;
+    protected int cost;
+    protected int valor = 25;
+    protected int magnitude = 100;
+    protected final char growth;
+    protected Set<Race> races;
+    protected SkillLoadOut baseSkills;
+    protected boolean isLeader = false;
+    protected final SkillLoadOut leaderSkills;
+    protected AssistSkillInstance assistSkill = new AssistSkillInstance();
+    @NotNull protected final EquipmentLoadOut equipSlots;
+    protected Unit(@NotNull String templateId, @NotNull String name, @NotNull UnitStats baseStats, int cost, char growth, @NotNull Set<Race> races, @NotNull SkillLoadOut baseSkills, @NotNull SkillLoadOut leaderSkills, @NotNull EquipmentLoadOut equipSlots) {
+        Objects.requireNonNull(races);
+        this.templateId = Objects.requireNonNull(templateId);
+        this.name = Objects.requireNonNull(name);
+        this.baseStats = Objects.requireNonNull(baseStats);
+        if (races.contains(Race.ALL))
+            throw new IllegalArgumentException("races cant be ALL");
+        if (cost < 1) throw new IllegalArgumentException("Cost must be greater than 0");
+        setCost(cost);
+        this.growth = growth;
+        this.baseSkills = Objects.requireNonNull(baseSkills);
+        this.leaderSkills = Objects.requireNonNull(leaderSkills);
+        this.races = races.isEmpty()
+                ? EnumSet.noneOf(Race.class)
+                : EnumSet.copyOf(races);
+        this.equipSlots = Objects.requireNonNull(equipSlots);
+    }
+    public Unit(@NotNull UnitTemplate template) {
+        this(
+                Objects.requireNonNull(template, "template must not be null").id(),
+                template.name(),
+                template.baseStats(),
+                template.cost(),
+                template.growth(),
+                template.races(),
+                template.baseSkills(),
+                template.leaderSkills(),
+                    template.convertToEquipmentLoadOut()
+        );
+        if (template.isHero() != this.isHero()) {
+            throw new IllegalArgumentException("Wrong template type");
+        }
+    }
+
+    public abstract boolean isHero();
+    public @NotNull String getTemplateId() {
+        return templateId;
+    }
+    public abstract Unit copy();
+    public UnitStatsModifier getModifiers() {
+        return modifiers;
+    }
+    public void setModifiers(UnitStatsModifier modifiers) {
+        this.modifiers = modifiers;
+    }
+    private MutableUnitStats statsBeforeModifiers() {
+        MutableUnitStats total = createTotal();
+        total.setHp((int)(total.getHp() *(1+(getLevel()-1)*0.25)));
+        double equipmentModifier = totalLoadOut().getEffectiveNormalSkill(Skill.EQUIPMENT_BOOST);
+        equipmentModifier = 1+equipmentModifier/100.0;
+        for (Equipment eq : getEquips()) {
+            total.add(new NonUnitStats(
+                    (int) (eq.stats().atk()*equipmentModifier),
+                    (int) (eq.stats().def()*equipmentModifier),
+                    (int) (eq.stats().spd()*equipmentModifier)
+            ));
+        }
+        Title title = getTitle();
+        total.add(title.getStats());
+        return total;
+    }
+
+    private @NotNull MutableUnitStats createTotal() {
+        MutableUnitStats total = new MutableUnitStats(baseStats);
+        total.setAtk(applyExpBonus(total.getAtk(), exp));
+        total.setDef(applyExpBonus(total.getDef(), exp));
+        total.setSpd(applyExpBonus(total.getSpd(), exp));
+        total.setAtk((int) (total.getAtk() * magnitude / 100.0));
+        total.setDef((int) (total.getDef() * magnitude / 100.0));
+        total.setSpd((int) (total.getSpd() * magnitude / 100.0));
+        int valorBonus = (int) (((this.valor - 25.0) / 2.0) / Math.sqrt(this.cost));
+        total.setAtk(total.getAtk() + valorBonus);
+        total.setDef(total.getDef() + valorBonus);
+        return total;
+    }
+    public int getLevel(){
+        return (int)Math.sqrt(exp /100)+1;
+    }
+    public UnitStats totalStats() {
+        MutableUnitStats total = statsBeforeModifiers();
+        total.add(modifiers);
+        return total.toUnitStats();
+    }
+    public void setDesiredStats(int desiredHp, int desiredAtk, int desiredDef, int desiredSpd) {
+        MutableUnitStats base = statsBeforeModifiers();
+        modifiers.setHp(desiredHp - base.getHp());
+        modifiers.setAtk(desiredAtk - base.getAtk());
+        modifiers.setDef(desiredDef - base.getDef());
+        modifiers.setSpd(desiredSpd - base.getSpd());
+    }
+
+    public @NotNull String getName() {
+        return name;
+    }
+
+    public void setName(@NotNull String name) {
+        this.name = name;
+    }
+
+    public @NotNull UnitStats getBaseStats() {
+        return baseStats;
+    }
+    public int getLimit() {
+        return baseSkills.limit();
+    }
+    protected final <T extends Unit> void copyStateTo(T target) {
+        target.exp = exp;
+        target.valor = valor;
+        target.magnitude = magnitude;
+        target.isLeader = isLeader;
+        target.modifiers = new UnitStatsModifier(modifiers.getHp(), modifiers.getAtk(), modifiers.getDef(), modifiers.getSpd());
+    }
+    public int getExp() {
+        return exp;
+    }
+
+    public void setExp(int exp) {
+        if (exp < 0)
+            throw new IllegalArgumentException("Exp must be non-negative");
+        this.exp = exp;
+    }
+
+    public int getCost() {
+        return cost;
+    }
+
+    public void setCost(int cost) {
+        this.cost = Math.clamp(cost,1,99);
+    }
+
+    public int getValor() {
+        return valor;
+    }
+
+    public void setValor(int valor) {
+        this.valor = Math.clamp(valor,0,100);
+    }
+    public int getMagnitude() {
+        return magnitude;
+    }
+
+    public void setMagnitude(int magnitude) {
+        this.magnitude = Math.clamp(magnitude,0,100);
+
+    }
+
+    public SkillLoadOut getBaseSkills() {
+        return baseSkills;
+    }
+
+    public SkillLoadOut getLeaderSkills() {
+        return leaderSkills.copy();
+    }
+
+    public @NotNull AssistSkillInstance getAssistSkill() { return assistSkill; }
+    public void setAssistSkill(AssistSkillInstance a) {
+        this.assistSkill = a == null ? new AssistSkillInstance() : a;
+    }
+
+    public @NotNull EquipmentLoadOut getEquipSlots() {
+        return equipSlots;
+    }
+
+    public Set<Race> getRaces() {
+        return races;
+    }
+//
+    public boolean hasRace(Race race) {
+        return races.contains(race);
+    }
+    public char getGrowth() {
+        return growth;
+    }
+
+    public boolean isLeader() {
+        return isLeader;
+    }
+
+    public void setLeader(boolean leader) {
+        this.isLeader = leader;
+    }
+
+    public List<Equipment> getEquips() {
+        List<Equipment> out = new ArrayList<>();
+        for (EquipSlot s : equipSlots.slots()) out.add(s.getEquipment());
+        return out;
+    }
+
+    public abstract @NotNull Title getTitle();
+    public abstract boolean hasTitle();
+
+    private static int applyExpBonus(int base, int exp) {
+        double sqrtExp = Math.sqrt(exp);
+        double expMultiplier = sqrtExp / 1000.0;
+        int expFlat = (int) (sqrtExp / 50.0);
+        return (int) ((base + expFlat) + (base * expMultiplier));
+    }
+    public SkillLoadOut totalLoadOut() {
+        List<SkillLoadOut> src = new ArrayList<>();
+        src.add(baseSkills);
+        if (isLeader) src.add(leaderSkills);
+        if(hasTitle())
+            src.add(this.getTitle().getSkills());
+        for (Equipment e : getEquips()) src.add(e.skills());
+        SkillLoadOut res = SkillLoadOut.combine(src);
+        res.putAssistSkill(assistSkill);
+        return res;
+    }
+    @Override
+    public String toString() {
+        return name;
+    }
+}

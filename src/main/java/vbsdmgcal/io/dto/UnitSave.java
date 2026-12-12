@@ -1,0 +1,35 @@
+package vbsdmgcal.io.dto;
+
+import vbsdmgcal.model.race.Race;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public record UnitSave(
+        int version,
+        String templateId,
+        String name,
+        Integer exp,
+        Integer valor,
+        Integer magnitude,
+        Integer cost,
+        Set<Race> races,
+        StatBonus bonus,
+        Boolean leader,
+        AssistSave assistSkill,
+        SkillEdits baseSkillEdits,
+        List<String> equips,
+        String prefix,
+        String suffix,
+        String heroTitle
+)
+{
+    public record SkillEdits(
+            Map<String, Integer> skills,
+            Map<String, Integer> slay,
+            Map<String, Integer> sap,
+            Map<String, Integer> dominate) {}
+    public record AssistSave(String skill, int level) {}
+
+}

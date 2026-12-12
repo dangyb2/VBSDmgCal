@@ -1,0 +1,7 @@
+Manifest-Version: 1.0
+Main-Class: vbsdmgcal.app.DmgCalApplication
+Class-Path: gson-2.8.9.jar javafx-controls-22.0.1-win.jar javafx-fxml-22
+ .0.1-win.jar javafx-base-22.0.1-win.jar javafx-graphics-22.0.1.jar anno
+ tations-26.0.2-1.jar javafx-base-22.0.1.jar javafx-fxml-22.0.1.jar java
+ fx-controls-22.0.1.jar javafx-graphics-22.0.1-win.jar
+
