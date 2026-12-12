@@ -80,7 +80,11 @@ public class SkillMapper {
             case "攻撃弱体" -> Skill.SAP_ATTACK;
             case "防御弱体" -> Skill.SAP_DEFENSE;
             case "速度弱体" -> Skill.SAP_SPEED;
-
+            case "吸血攻撃" -> Skill.VAMPIRIC_ATTACK;
+            case "異常耐性" -> Skill.RESIST_AILMENT;
+            case "反撃異常" -> Skill.COUNTER_AILMENT;
+            case "精神遮断" -> Skill.MENTAL_BLOCK;
+            case "勇猛果敢" -> Skill.BRAVEHEART;
             default -> null;
         };
     }

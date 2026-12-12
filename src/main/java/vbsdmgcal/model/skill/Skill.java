@@ -77,6 +77,8 @@ public enum Skill {
     SUN_ADAPTED(1),
     NOCTURNAL,
     SUN_WORSHIP,
+    MENTAL_BLOCK(1),
+    BRAVEHEART(1),
     TAUNT(1);
     public static final int DEFAULT_CAP = 999;
     private final String displayName;

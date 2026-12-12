@@ -85,7 +85,7 @@ public class OneTurnFight {
                 (int) (-0.5 * opponent.getSkill(Skill.DEFENSE_DOMINATE)),
                 (int) (-0.5 * opponent.getSkill(Skill.SPEED_DOMINATE)));
         if (!self.hasRace(Race.UNDEAD) && !self.hasRace(Race.MECHANICAL)
-                && !self.hasSkill(Skill.PURE_BLOOD)) {
+                && !self.hasSkill(Skill.PURE_BLOOD) && !self.hasSkill(Skill.BRAVEHEART)) {
             bonus = (int) (opponent.getSkill(Skill.CURSED_ONES) / -2.0);
             self.getCombatStats().add(bonus, bonus, bonus);
         }
@@ -151,7 +151,9 @@ public class OneTurnFight {
             return !opponent.hasSkill(Skill.RANGED_NULL);
         return false;
     }
-
+    private static boolean isTaunted(Combatant self, Combatant opponent) {
+        return opponent.hasSkill(Skill.TAUNT) && !self.hasSkill(Skill.MENTAL_BLOCK);
+    }
     private static int multiAttackAvoidancePenalty(SkillLoadOut loadOut) {
         int value = loadOut.getEffectiveNormalSkill(Skill.MULTI_ATTACK);
         if (value == 0) {
@@ -173,7 +175,7 @@ public class OneTurnFight {
 
     }
 
-    private static double calculateParryChance(Combatant defender, Combatant attacker) {
+    private static double calculateParryChance(Combatant defender, Combatant attacker, double attackerCritChance) {
         if (attacker.getSkill(Skill.DIMENSIONAL_SLASH) > 0) return 0;
 
         double parryChance = defender.getSkill(Skill.PARRY)
@@ -183,7 +185,7 @@ public class OneTurnFight {
         parryChance -= attacker.getSkill(Skill.RAMPAGE_ATTACK);
         parryChance -= multiAttackAvoidancePenalty(attacker.getSkills());
         parryChance = Math.clamp(parryChance, 0, 100);
-        parryChance *= 1 - calculateCritChance(attacker, defender);
+        parryChance *= 1 - attackerCritChance;
         return parryChance / 100.0;
     }
 
@@ -199,15 +201,13 @@ public class OneTurnFight {
         return Math.clamp(evadeChance, 0, 100) / 100.0;
     }
 
-    private static double calculateHitChance(Combatant defender, Combatant attacker) {
+    private static double calculateHitChance(Combatant defender, Combatant attacker, double attackerCritChance) {
         double hitChance = 1;
         hitChance -= defender.getSkill(Skill.TINY_PHYSIQUE) / 100.0;
-        hitChance *= (1 - calculateParryChance(defender, attacker));
+        hitChance *= (1 - calculateParryChance(defender, attacker, attackerCritChance));
         hitChance *= (1 - calculateEvadeChance(defender, attacker));
         return Math.max(0.0, hitChance);
     }
-
-
     private static double calculateSlayMultiplier(Combatant self, Combatant defender) {
         double bonus = 0;
         for (Map.Entry<Race, Integer> entry : self.getSkills().getSlays().entrySet()) {
@@ -287,7 +287,7 @@ public class OneTurnFight {
         }
 
         double dOMul = (self.getSkill(Skill.DEFENSE_ONLY) > 0
-                && opponent.getSkill(Skill.TAUNT) == 0)
+                && !isTaunted(self,opponent))
                 ? DEFENSE_ONLY_MODIFIER : 1.0;
         double blockMult = 1.0;
         if (opponent.getSkill(Skill.FOCUSED_ATTACK) == 0) {
@@ -302,13 +302,6 @@ public class OneTurnFight {
         return ibMul * physMul * dOMul * blockMult * tinyMul * maxPowerAttackMul * counterResistMul;
     }
 
-    private static CritStats critStats(Combatant attacker, Combatant defender, int targetDefNonCrit) {
-        int lethal = attacker.getSkill(Skill.LETHAL_CRITICAL);
-        int defCrit = (int) (lethal > 0 ? targetDefNonCrit * LETHAL_CRIT_DEF_MODIFIER : targetDefNonCrit);
-        double effectiveLC = Math.max(0, lethal - defender.getSkill(Skill.LETHAL_RESIST));
-        double critMul = BASE_CRIT_DMG * (1.0 + effectiveLC / 100.0);
-        return new CritStats(defCrit, critMul, calculateCritChance(attacker, defender));
-    }
     private static boolean hasResistAilment(Combatant attacker){
         return attacker.hasSkill(Skill.RESIST_AILMENT) || attacker.hasRace(Race.SUPREME) || attacker.hasSkill(Skill.GODLY_PHYSIQUE);
     }
@@ -334,7 +327,7 @@ public class OneTurnFight {
         return toStrike(attacker, defender, defNonCrit, totalMul);
     }
 
-    /** The defender's counter-strike: no defense reduction, and damage is divided by the counter reduction. */
+    /** The defender's counterstrike: no defense reduction, and damage is divided by the counter reduction. */
     private static Strike buildCounterProfile(Combatant defender, Combatant attacker) {
         int defNonCrit = attacker.getCombatStats().getDef();
 
@@ -346,12 +339,18 @@ public class OneTurnFight {
     }
 
     private static Strike toStrike(Combatant striker, Combatant target, int defNonCrit, double totalMul) {
-        CritStats crit = critStats(striker, target, defNonCrit);
-        return new Strike(defNonCrit, crit.defCrit(), crit.critChance(), crit.critMul(),
-                totalMul, calculateHitChance(target, striker));
+        double critChance = calculateCritChance(striker, target);
+
+        int lethal = striker.getSkill(Skill.LETHAL_CRITICAL);
+        int defCrit = (int) (lethal > 0 ? defNonCrit * LETHAL_CRIT_DEF_MODIFIER : defNonCrit);
+        double effectiveLethal = Math.max(0, lethal - target.getSkill(Skill.LETHAL_RESIST));
+        double critMul = BASE_CRIT_DMG * (1.0 + effectiveLethal / 100.0);
+
+        double hitChance = calculateHitChance(target, striker, critChance);
+        return new Strike(defNonCrit, defCrit, critChance, critMul, totalMul, hitChance);
     }
     // ── Main Calculation ──────────────────────────────────────────────────────
-    /** Expected raw damage of one hit, before the hit-chance multiplier is applied by the caller. */
+    /** Expected raw damage to one hit, before the hit-chance multiplier is applied by the caller. */
     private static double hit(Combatant striker, Combatant target, Strike strike) {
         // Ranged attacks don't get countered
         if (!striker.isAttacker() && isRanged(target, striker)) return 0;
@@ -366,7 +365,7 @@ public class OneTurnFight {
         Objects.requireNonNull(defenderUnit);
         Combatant attacker = new Combatant(attackerUnit, true);
         Combatant defender = new Combatant(defenderUnit, false);
-        if (attacker.hasSkill(Skill.DEFENSE_ONLY) && !isRanged(attacker, defender))
+        if (attacker.hasSkill(Skill.DEFENSE_ONLY) && !isRanged(attacker, defender) && !isTaunted(attacker,defender))
             return DamageResult.ZERO;
 
         buildStats(attacker, defender, timeOfDay);
@@ -404,8 +403,6 @@ public class OneTurnFight {
         return new DamageResult(attack.hitChance() * 100.0, attack.critChance() * 100.0, avgDmg, avgDmgTaken);
     }
 
-    private record CritStats(int defCrit, double critMul, double critChance) {
-    }
     private record Strike(int defNonCrit, int defCrit, double critChance, double critMul,
                           double totalMul, double hitChance) {
     }
