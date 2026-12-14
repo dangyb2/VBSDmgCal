@@ -18,7 +18,7 @@ public class RaceMapper {
             case '竜' -> Race.DRAGON;
             case '死' -> Race.UNDEAD;
             case '器' -> Race.MECHANICAL;
-            case '蟲' -> Race.BUG;
+            case '蟲' -> Race.INSECT;
             case '騎' -> Race.KNIGHT;
             case '炎' -> Race.FIRE;
             case '氷' -> Race.ICE;

@@ -9,7 +9,7 @@ import java.util.Set;
 public enum Race {
     ALL("/icons/races/all.png"),
     BEAST("/icons/races/beast.png"),
-    BUG("/icons/races/bug.png"),
+    INSECT("/icons/races/insect.png"),
     DEMON("/icons/races/demon.png"),
     DIVINE("/icons/races/divine.png"),
     DRAGON("/icons/races/dragon.png"),
