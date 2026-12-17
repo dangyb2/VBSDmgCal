@@ -1,9 +1,11 @@
 package vbsdmgcal.io.mapper;
 
-import vbsdmgcal.model.race.Race;
+import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.Race;
+import vbsdmgcal.model.Trait;
 
-public class RaceMapper {
-    public static Race getRaceFromChar(char c) {
+public class TraitMapper {
+    public static Trait getTraitFromChar(char c) {
         return switch (c) {
             case '男' -> Race.MAN;
             case '女' -> Race.WOMAN;
@@ -12,8 +14,8 @@ public class RaceMapper {
             case '魔' -> Race.DEMON;
             case '獣' -> Race.BEAST;
             case '飛' -> Race.FLY;
-            case '海' -> Race.SEA;
-            case '陸' -> Race.EARTH;
+            case '海' -> Race.AQUA;
+            case '陸' -> Race.EARTHBORN;
             case '樹' -> Race.NATURE;
             case '竜' -> Race.DRAGON;
             case '死' -> Race.UNDEAD;
@@ -27,12 +29,19 @@ public class RaceMapper {
             case '夜' -> Race.NIGHT;
             case '超' -> Race.SUPREME;
             case '全', '師', '軍' -> Race.ALL;
+            case '火'-> MoonCycle.PYRO;
+            case '水'-> MoonCycle.WATER;
+            case '風'-> MoonCycle.WIND;
+            case '土'-> MoonCycle.EARTH;
+            case '光'-> MoonCycle.LIGHT;
+            case '闇'-> MoonCycle.DARK;
+
             default -> null;
         };
 
     }
-    public static Race getRaceFromKanji(String skillName) {
+    public static Trait getTraitFromKanji(String skillName) {
         if (skillName == null || skillName.isEmpty()) return null;
-        return getRaceFromChar(skillName.charAt(0));
+        return getTraitFromChar(skillName.charAt(0));
     }
 }

@@ -1,8 +1,10 @@
 package vbsdmgcal.model.unit;
 
 import org.jetbrains.annotations.NotNull;
+import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.UnitClass;
 import vbsdmgcal.model.equipment.*;
-import vbsdmgcal.model.race.Race;
+import vbsdmgcal.model.Race;
 import vbsdmgcal.model.skill.AssistSkillInstance;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.SkillLoadOut;
@@ -19,6 +21,8 @@ public abstract class Unit {
     protected final String templateId;
     @NotNull
     protected String name;
+    @NotNull protected MoonCycle moonCycle1, moonCycle2;
+    @NotNull protected UnitClass unitClass;
     @NotNull
     protected final UnitStats baseStats;
     protected UnitStatsModifier modifiers = new UnitStatsModifier();
@@ -33,10 +37,13 @@ public abstract class Unit {
     protected final SkillLoadOut leaderSkills;
     protected AssistSkillInstance assistSkill = new AssistSkillInstance();
     @NotNull protected final EquipmentLoadOut equipSlots;
-    protected Unit(@NotNull String templateId, @NotNull String name, @NotNull UnitStats baseStats, int cost, char growth, @NotNull Set<Race> races, @NotNull SkillLoadOut baseSkills, @NotNull SkillLoadOut leaderSkills, @NotNull EquipmentLoadOut equipSlots) {
+    protected Unit(@NotNull String templateId, @NotNull String name, @NotNull MoonCycle moonCycle1, MoonCycle moonCycle2, UnitClass unitClass, @NotNull UnitStats baseStats, int cost, char growth, @NotNull Set<Race> races, @NotNull SkillLoadOut baseSkills, @NotNull SkillLoadOut leaderSkills, @NotNull EquipmentLoadOut equipSlots) {
         Objects.requireNonNull(races);
         this.templateId = Objects.requireNonNull(templateId);
         this.name = Objects.requireNonNull(name);
+        this.moonCycle1 = Objects.requireNonNull(moonCycle1);
+        this.moonCycle2 = Objects.requireNonNull(moonCycle2);
+        this.unitClass = Objects.requireNonNull(unitClass);
         this.baseStats = Objects.requireNonNull(baseStats);
         if (races.contains(Race.ALL))
             throw new IllegalArgumentException("races cant be ALL");
@@ -54,6 +61,9 @@ public abstract class Unit {
         this(
                 Objects.requireNonNull(template, "template must not be null").id(),
                 template.name(),
+                template.moonCycle1(),
+                template.moonCycle2(),
+                template.unitClass(),
                 template.baseStats(),
                 template.cost(),
                 template.growth(),
@@ -108,6 +118,7 @@ public abstract class Unit {
         total.setDef(total.getDef() + valorBonus);
         return total;
     }
+
     public int getLevel(){
         return (int)Math.sqrt(exp /100)+1;
     }
@@ -127,9 +138,32 @@ public abstract class Unit {
     public @NotNull String getName() {
         return name;
     }
-
     public void setName(@NotNull String name) {
         this.name = name;
+    }
+
+    public @NotNull MoonCycle getMoonCycle1() {
+        return moonCycle1;
+    }
+
+    public void setMoonCycle1(@NotNull MoonCycle moonCycle1) {
+
+        this.moonCycle1 =Objects.requireNonNull(moonCycle1);
+    }
+
+    public @NotNull MoonCycle getMoonCycle2() {
+        return moonCycle2;
+    }
+
+    public void setMoonCycle2(@NotNull MoonCycle moonCycle2) {
+        this.moonCycle2 =Objects.requireNonNull(moonCycle2);
+    }
+    public @NotNull UnitClass getUnitClass() {
+        return unitClass;
+    }
+
+    public void setUnitClass(@NotNull UnitClass unitClass) {
+        this.unitClass = Objects.requireNonNull(unitClass);
     }
 
     public @NotNull UnitStats getBaseStats() {
@@ -144,6 +178,7 @@ public abstract class Unit {
         target.magnitude = magnitude;
         target.isLeader = isLeader;
         target.modifiers = new UnitStatsModifier(modifiers.getHp(), modifiers.getAtk(), modifiers.getDef(), modifiers.getSpd());
+
     }
     public int getExp() {
         return exp;

@@ -1,8 +1,8 @@
-package vbsdmgcal.model.race;
+package vbsdmgcal.model.skill;
 
 import vbsdmgcal.util.EnumToString;
 
-public enum RacialSkillType {
+public enum TraitSkillType {
     SLAY,SAP,DOMINATE;
 
     @Override

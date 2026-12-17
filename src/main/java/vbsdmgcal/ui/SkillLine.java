@@ -37,6 +37,7 @@ public abstract class SkillLine extends HBox {
         valField.setTextFormatter(new TextFormatter<>(clampFilter(cap)));
         valField.setText(String.valueOf(Math.clamp(initial, 1, cap)));
         valField.textProperty().addListener((_, _, _) -> updateStyle());
+        valField.setEditable(skillSource == SkillSource.BASE);
 
         // A cap of 1 is an on/off skill: keep the value, hide the editor.
         if (cap == 1) {
@@ -60,6 +61,9 @@ public abstract class SkillLine extends HBox {
         }
 
         updateStyle();
+    }
+    public void setOnValueChanged(Consumer<SkillLine> listener) {
+        valField.textProperty().addListener((_, _, _) -> listener.accept(this));
     }
     private static UnaryOperator<TextFormatter.Change> clampFilter(int cap) {
         return change -> {

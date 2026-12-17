@@ -1,7 +1,10 @@
 package vbsdmgcal.combat;
 
 import org.jetbrains.annotations.NotNull;
-import vbsdmgcal.model.race.Race;
+import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.Race;
+import vbsdmgcal.model.Trait;
+import vbsdmgcal.model.UnitClass;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.SkillLoadOut;
 import vbsdmgcal.model.stats.MutableUnitStats;
@@ -13,6 +16,8 @@ import java.util.Set;
 
 public class Combatant {
     private final String name;
+    private final MoonCycle moonCycle1, moonCycle2;
+    private final UnitClass unitClass;
     private final Set<Race> races;
     final int maxHp;
     private final MutableUnitStats combatStats;
@@ -22,6 +27,9 @@ public class Combatant {
     public Combatant(@NotNull Unit unit, boolean isAttacker) {
         Objects.requireNonNull(unit);
         this.name = unit.getName();
+        this.moonCycle1=unit.getMoonCycle1();
+        this.moonCycle2=unit.getMoonCycle2();
+        this.unitClass=unit.getUnitClass();
         this.races = unit.getRaces();
         combatStats = unit.totalStats().toMutableUnitStats();
         maxHp = combatStats.getHp();
@@ -39,8 +47,11 @@ public class Combatant {
         Objects.requireNonNull(skill);
         return skills.getEffectiveNormalSkill(skill);
     }
-     boolean hasRace(Race race) {
-        return races.contains(race);
+     boolean hasTrait(Trait trait) {
+      if (races.contains(trait)) {
+          return true;
+      }
+      return moonCycle1==trait || moonCycle2==trait;
     }
      MutableUnitStats getCombatStats() {
         return combatStats;
@@ -51,8 +62,13 @@ public class Combatant {
      boolean hasSkill(@NotNull Skill skill) {
         return skills.getNormalSkills().containsKey(Objects.requireNonNull(skill));
     }
-    boolean hasSlay(@NotNull Race race) {
-        return skills.getSlay(race)>0;
+    public double getMoonCycleModifier(@NotNull MoonCycle moonCycle) {
+        Objects.requireNonNull(moonCycle);
+        return moonCycle1.getModifierAgainst(moonCycle)+moonCycle2.getModifierAgainst(moonCycle);
+    }
+
+    public UnitClass getUnitClass() {
+        return unitClass;
     }
 
     public boolean isAttacker() {

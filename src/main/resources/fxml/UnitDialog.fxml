@@ -4,7 +4,7 @@
 <?import javafx.scene.layout.*?>
 <?import org.controlsfx.control.*?>
 <HBox xmlns:fx="http://javafx.com/fxml"
-      fx:controller="vbsdmgcal.controller.UnitDialogueController"
+      fx:controller="vbsdmgcal.controller.unitdialouge.UnitDialogueController"
       styleClass="unit-dialog"
       stylesheets="@../css/style.css"
       prefWidth="800" prefHeight="600">
@@ -23,18 +23,17 @@
                                             HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                     </HBox>
                 </VBox>
-
-                <!-- Core stats -->
                 <VBox styleClass="section" spacing="7">
+                    <HBox spacing="7">
+                        <ComboBox fx:id="unitClassCombo" prefWidth="30" minWidth="30"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <ComboBox fx:id="moon1Combo" prefWidth="25" minWidth="25"/>
+                        <ComboBox fx:id="moon2Combo" prefWidth="25" minWidth="25"/>
+                    </HBox>
                     <HBox alignment="CENTER_LEFT" spacing="8">
                         <Label text="Name" minWidth="52" prefWidth="52" styleClass="field-label"/>
                         <TextField fx:id="nameField" promptText="Name"
                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    </HBox>
-
-                    <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Region minWidth="52" prefWidth="52"/>
-                        <CheckBox fx:id="leaderCheck" text="Is Leader" styleClass="check-label"/>
                     </HBox>
 
                     <HBox fx:id="hpRow" alignment="CENTER_LEFT" spacing="8">
@@ -75,8 +74,6 @@
                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                     </HBox>
                 </VBox>
-
-                <!-- Traits -->
                 <VBox styleClass="section" spacing="7">
                     <GridPane hgap="6" vgap="6">
                         <columnConstraints>
@@ -112,16 +109,16 @@
 
             </VBox>
         </ScrollPane>
-
-        <!-- Footer buttons -->
         <HBox spacing="8" alignment="CENTER_RIGHT" styleClass="footer">
             <Button text="Cancel" onAction="#onCancelClicked"/>
             <Button text="OK" styleClass="primary" onAction="#onOkClicked"/>
         </HBox>
     </VBox>
-
     <VBox HBox.hgrow="ALWAYS" styleClass="content-pane">
         <HBox spacing="8" alignment="CENTER" styleClass="toolbar-row">
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <ToggleButton fx:id="leaderToggle" styleClass="icon-slot-btn"/>
+            </HBox>
             <SearchableComboBox fx:id="addNormalSkillCombo" promptText="Add skill..." prefWidth="180"/>
             <TextField fx:id="addSkillValueField" promptText="Value" prefWidth="50"/>
             <Button fx:id="addSkillBtn" text="Add" onAction="#onAddSkillClicked" disable="true"/>

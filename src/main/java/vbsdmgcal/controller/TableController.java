@@ -13,8 +13,9 @@ import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import org.jetbrains.annotations.NotNull;
-import vbsdmgcal.combat.OneTurnFight;
-import vbsdmgcal.combat.TimeOfDay;
+import vbsdmgcal.combat.Fight;
+import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.util.DamagePotential;
 import vbsdmgcal.util.DamageResult;
 import vbsdmgcal.model.unit.Unit;
@@ -90,7 +91,7 @@ public class TableController {
 
     // ─── YOUR CALCULATION LOGIC ──────────────────────────────────────────────
 
-    public void updateDamagePotential(List<Unit> attackers, List<Unit> defenders, @NotNull TimeOfDay timeOfDay) {
+    public void updateDamagePotential(List<Unit> attackers, List<Unit> defenders, @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle, int numberOfTurns) {
         Objects.requireNonNull(timeOfDay);
         List<Unit> atk = attackers.stream().map(Unit::copy).toList();   // snapshot: the user may edit while this runs
         List<Unit> def = defenders.stream().map(Unit::copy).toList();
@@ -100,7 +101,7 @@ public class TableController {
                 List<DamagePotential> rows = new ArrayList<>(atk.size() * def.size());
                 for (Unit d : def)
                     for (Unit a : atk) {
-                        DamageResult r = OneTurnFight.dmgCal(a, d, timeOfDay);
+                        DamageResult r = Fight.dmgCal(a, d, timeOfDay, moonCycle,numberOfTurns);
                         rows.add(new DamagePotential(a.getName(), d.getName(),
                                 r.hitChance(), r.critChance(), r.avgDmg(), r.avgDmgTaken()));
                     }

@@ -5,8 +5,10 @@ import java.util.Objects;
 import java.util.Set;
 
 import org.jetbrains.annotations.NotNull;
+import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.UnitClass;
 import vbsdmgcal.model.equipment.EquipmentLoadOut;
-import vbsdmgcal.model.race.Race;
+import vbsdmgcal.model.Race;
 import vbsdmgcal.model.skill.SkillLoadOut;
 import vbsdmgcal.model.title.GenericTitle;
 import vbsdmgcal.model.title.TitleSlot;
@@ -25,10 +27,10 @@ public class GenericUnit extends Unit {
         init(prefix, suffix);
     }
 
-    public GenericUnit(@NotNull String templateId, @NotNull String name, @NotNull UnitStats baseStats, int cost, char growth,
+    public GenericUnit(@NotNull String templateId, @NotNull String name, @NotNull MoonCycle moonCycle1, @NotNull MoonCycle moonCycle2, @NotNull UnitClass unitClass, @NotNull UnitStats baseStats, int cost, char growth,
                        @NotNull Set<Race> races, @NotNull SkillLoadOut skills, @NotNull SkillLoadOut leaderSkills,
                        @NotNull EquipmentLoadOut equipSlots, @NotNull GenericTitle prefix, @NotNull GenericTitle suffix) {
-        super(templateId, name, baseStats, cost, growth, races, skills, leaderSkills, equipSlots);
+        super(templateId, name, moonCycle1, moonCycle2, unitClass, baseStats, cost, growth, races, skills, leaderSkills, equipSlots);
         init(prefix, suffix);
     }
 
@@ -36,7 +38,7 @@ public class GenericUnit extends Unit {
     public GenericUnit copy() {
 
         Set<Race> racesCopy = EnumSet.copyOf(this.races);
-        GenericUnit res = new GenericUnit(templateId, name, baseStats, cost, growth, racesCopy, baseSkills.copy(), leaderSkills.copy(), equipSlots.copy(), prefix, suffix);
+        GenericUnit res = new GenericUnit(templateId, name, moonCycle1, moonCycle2,unitClass, baseStats, cost, growth, racesCopy, baseSkills.copy(), leaderSkills.copy(), equipSlots.copy(), prefix, suffix);
         copyStateTo(res);
         if(assistSkill!=null)
             res.setAssistSkill(assistSkill.copy());

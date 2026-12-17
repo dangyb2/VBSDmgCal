@@ -4,33 +4,30 @@ import java.util.*;
 import java.util.function.Predicate;
 
 import org.jetbrains.annotations.NotNull;
-import vbsdmgcal.model.race.Race;
-import vbsdmgcal.model.race.RacialSkillType;
+import vbsdmgcal.model.Race;
+import vbsdmgcal.model.Trait;
 
 public final class SkillLoadOut {
     @NotNull
     private final Map<Skill, Integer> normalSkills = new EnumMap<>(Skill.class);
-    @NotNull
-    private final Map<RacialSkillType, Map<Race, Integer>> racialSkills = new EnumMap<>(RacialSkillType.class);
-    @NotNull
+    private final Map<TraitSkill, Integer> traitSkills = new TreeMap<>();    @NotNull
     private final SkillSource source;
 
     public SkillLoadOut(@NotNull SkillSource source) {
         this.source = Objects.requireNonNull(source);
-        for (RacialSkillType t : RacialSkillType.values())
-            racialSkills.put(t, new EnumMap<>(Race.class));
     }
 
-    private boolean countsTowardMax(RacialSkillType type) {
-        return type != RacialSkillType.SLAY || source.countSlay;
+    private boolean countsTowardMax(TraitSkillType type) {
+        return type != TraitSkillType.SLAY || source.countSlay;
     }
 
     public int limit() {
         int used = normalSkills.size();
-        for (var e : racialSkills.entrySet())
-            if (countsTowardMax(e.getKey())) used += e.getValue().size();
+        for (TraitSkill k : traitSkills.keySet())
+            if (countsTowardMax(k.type())) used++;
         return source.max - used;
     }
+
 
     public boolean exceededMax() {
         return limit() < 0;
@@ -120,91 +117,88 @@ public final class SkillLoadOut {
 
     // ---- racial skills (generic) ----
 
-    public void putRacial(RacialSkillType type, Race race, int level) {
-        putToMap(racialSkills.get(type), race, level, countsTowardMax(type));
+    public void putTrait(TraitSkillType type, Trait trait, int level) {
+        putToMap(traitSkills, new TraitSkill(trait, type), level, countsTowardMax(type));
+    }
+    public void setTrait(TraitSkillType type, Trait trait, int level) {
+        setInMap(traitSkills, new TraitSkill(trait, type), level, countsTowardMax(type));
+    }
+    public int getTrait(TraitSkillType type, Trait trait) {
+        return traitSkills.getOrDefault(new TraitSkill(trait, type), 0);
+    }
+    public Map<Trait, Integer> getTraits(TraitSkillType type) {
+        Map<Trait, Integer> out = new LinkedHashMap<>();
+        traitSkills.forEach((k, v) -> { if (k.type() == type) out.put(k.trait(), v); });
+        return Collections.unmodifiableMap(out);
+    }
+    public void clearTraits(TraitSkillType type) {
+        traitSkills.keySet().removeIf(k -> k.type() == type);
+    }
+    public void putSlay(Trait r, int level) {
+        putTrait(TraitSkillType.SLAY, r, level);
     }
 
-    public void setRacial(RacialSkillType type, Race race, int level) {
-        setInMap(racialSkills.get(type), race, level, countsTowardMax(type));
+    public void setSlay(Trait r, int level) {
+        setTrait(TraitSkillType.SLAY, r, level);
     }
 
-    public int getRacial(RacialSkillType type, Race race) {
-        return racialSkills.get(type).getOrDefault(race, 0);
+    public int getSlay(Trait r) {
+        return getTrait(TraitSkillType.SLAY, r);
     }
 
-    public Map<Race, Integer> getRacial(RacialSkillType type) {
-        return Collections.unmodifiableMap(racialSkills.get(type));
-    }
-
-    public void clearRacial(RacialSkillType type) {
-        racialSkills.get(type).clear();
-    }
-
-    public void putSlay(Race r, int level) {
-        putRacial(RacialSkillType.SLAY, r, level);
-    }
-
-    public void setSlay(Race r, int level) {
-        setRacial(RacialSkillType.SLAY, r, level);
-    }
-
-    public int getSlay(Race r) {
-        return getRacial(RacialSkillType.SLAY, r);
-    }
-
-    public Map<Race, Integer> getSlays() {
-        return getRacial(RacialSkillType.SLAY);
+    public Map<Trait, Integer> getSlays() {
+        return getTraits(TraitSkillType.SLAY);
     }
 
     public void clearSlay() {
-        clearRacial(RacialSkillType.SLAY);
+        clearTraits(TraitSkillType.SLAY);
     }
 
-    public void putSap(Race r, int level) {
-        putRacial(RacialSkillType.SAP, r, level);
+    public void putSap(Trait r, int level) {
+        putTrait(TraitSkillType.SAP, r, level);
     }
 
-    public void setSap(Race r, int level) {
-        setRacial(RacialSkillType.SAP, r, level);
+    public void setSap(Trait r, int level) {
+        setTrait(TraitSkillType.SAP, r, level);
     }
 
-    public int getSap(Race r) {
-        return getRacial(RacialSkillType.SAP, r);
+    public int getSap(Trait r) {
+        return getTrait(TraitSkillType.SAP, r);
     }
 
-    public Map<Race, Integer> getSaps() {
-        return getRacial(RacialSkillType.SAP);
+    public Map<Trait, Integer> getSaps() {
+        return getTraits(TraitSkillType.SAP);
     }
 
     public void clearSap() {
-        clearRacial(RacialSkillType.SAP);
+        clearTraits(TraitSkillType.SAP);
     }
 
-    public void putDominate(Race r, int level) {
-        putRacial(RacialSkillType.DOMINATE, r, level);
+    public void putDominate(Trait r, int level) {
+        putTrait(TraitSkillType.DOMINATE, r, level);
     }
 
-    public void setDominate(Race r, int level) {
-        setRacial(RacialSkillType.DOMINATE, r, level);
+    public void setDominate(Trait r, int level) {
+        setTrait(TraitSkillType.DOMINATE, r, level);
     }
 
-    public int getDominate(Race r) {
-        return getRacial(RacialSkillType.DOMINATE, r);
+    public int getDominate(Trait r) {
+        return getTrait(TraitSkillType.DOMINATE, r);
     }
 
-    public Map<Race, Integer> getDominates() {
-        return getRacial(RacialSkillType.DOMINATE);
+    public Map<Trait, Integer> getDominates() {
+        return getTraits(TraitSkillType.DOMINATE);
     }
 
     public void clearDominate() {
-        clearRacial(RacialSkillType.DOMINATE);
+        clearTraits(TraitSkillType.DOMINATE);
     }
 
 
     public SkillLoadOut copy() {
         SkillLoadOut c = new SkillLoadOut(source);
-        normalSkills.forEach(c::putNormalSkill);
-        racialSkills.forEach((type, m) -> m.forEach((r, lv) -> c.putRacial(type, r, lv)));
+        c.normalSkills.putAll(normalSkills);
+        c.traitSkills.putAll(traitSkills);
         return c;
     }
 
@@ -213,8 +207,8 @@ public final class SkillLoadOut {
         SkillLoadOut combined = new SkillLoadOut(SkillSource.TOTAL);
         for (SkillLoadOut lo : list) {
             if (lo == null) continue;
-            lo.normalSkills.forEach(combined::putNormalSkill);
-            lo.racialSkills.forEach((type, m) -> m.forEach((r, lv) -> combined.putRacial(type, r, lv)));
+            lo.normalSkills.forEach((k, v) -> combined.normalSkills.merge(k, v, Integer::sum));
+            lo.traitSkills.forEach((k, v) -> combined.traitSkills.merge(k, v, Integer::sum));
         }
         return combined;
     }

@@ -1,8 +1,10 @@
 package vbsdmgcal.model.unit;
 
 import org.jetbrains.annotations.NotNull;
+import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.UnitClass;
 import vbsdmgcal.model.equipment.*;
-import vbsdmgcal.model.race.Race;
+import vbsdmgcal.model.Race;
 import vbsdmgcal.model.skill.SkillLoadOut;
 import vbsdmgcal.model.skill.SkillSource;
 import vbsdmgcal.model.stats.UnitStats;
@@ -12,6 +14,9 @@ import java.util.*;
 public record UnitTemplate(
         @NotNull String id,
         @NotNull String name,
+        @NotNull MoonCycle moonCycle1,
+        @NotNull MoonCycle moonCycle2,
+        @NotNull UnitClass unitClass,
         @NotNull UnitStats baseStats,
         int cost,
         char growth,
@@ -25,12 +30,15 @@ public record UnitTemplate(
 
 
     public static final UnitTemplate DUMMY = new UnitTemplate(
-            "DUMMY", "dummy", new UnitStats(1, 1, 1, 1), 1, 'S', EnumSet.noneOf(Race.class), new SkillLoadOut(SkillSource.BASE), new SkillLoadOut(SkillSource.LEADER), EquipType.ANY_EQUIPMENT, EquipType.ANY_EQUIPMENT, false
+            "DUMMY", "dummy",MoonCycle.NONE,MoonCycle.NONE,UnitClass.NONE, new UnitStats(1, 1, 1, 1), 1, 'S', EnumSet.noneOf(Race.class), new SkillLoadOut(SkillSource.BASE), new SkillLoadOut(SkillSource.LEADER), EquipType.ANY_EQUIPMENT, EquipType.ANY_EQUIPMENT, false
     );
 
     public UnitTemplate {
         Objects.requireNonNull(id);
         Objects.requireNonNull(name);
+        Objects.requireNonNull(moonCycle1);
+        Objects.requireNonNull(moonCycle2);
+        Objects.requireNonNull(unitClass);
         Objects.requireNonNull(baseStats);
         Objects.requireNonNull(baseSkills);
         Objects.requireNonNull(leaderSkills);

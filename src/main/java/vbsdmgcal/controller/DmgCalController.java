@@ -4,7 +4,8 @@ import javafx.application.Platform;
 import javafx.beans.binding.BooleanBinding;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.util.StringConverter;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseButton;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -18,9 +19,12 @@ import javafx.scene.text.TextFlow;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.util.converter.IntegerStringConverter;
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.app.DmgCalApplication;
-import vbsdmgcal.combat.TimeOfDay;
+import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.TimeOfDay;
+import vbsdmgcal.controller.unitdialouge.UnitDialogueController;
 import vbsdmgcal.io.FileManager;
 import vbsdmgcal.io.UnitRole;
 import vbsdmgcal.model.equipment.Equipment;
@@ -29,16 +33,20 @@ import vbsdmgcal.model.unit.*;
 import vbsdmgcal.model.skill.SkillSource;
 import vbsdmgcal.io.Catalog;
 import vbsdmgcal.io.LoadReport;
+import vbsdmgcal.ui.IconCombo;
 import vbsdmgcal.ui.SourceStyle;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class DmgCalController {
+    private static final int MIN_TURNS = 1, MAX_TURNS = 10;
+
     private final ObservableList<Unit> attackerList = FXCollections.observableArrayList();
     private final ObservableList<Unit> defenderList = FXCollections.observableArrayList();
     @FXML
@@ -53,11 +61,16 @@ public class DmgCalController {
     private Button calB;
     @FXML
     private MenuItem saveMenuItem, saveAsMenuItem, saveAllMenuItem;
+    @FXML private Spinner<Integer> numberOfTurnsSpinner;
+
     @FXML
-    private ComboBox<TimeOfDay>  timeOfDayCombo;
+    private Button timeOfDayBtn;
+    @FXML
+    private ComboBox<MoonCycle> moonCombo;
+    private TimeOfDay timeOfDay = TimeOfDay.NONE;
+    private static final Map<String, Image> ICON_CACHE = new ConcurrentHashMap<>();
     private final File defaultDir = new File(System.getProperty("user.dir"));
     private Catalog catalog;
-
     private Unit selectedUnit() {
         Unit u = defenderView.getSelectionModel().getSelectedItem();
         return u != null ? u : attackerView.getSelectionModel().getSelectedItem();
@@ -70,25 +83,6 @@ public class DmgCalController {
     public void initialize() {
         attackerView.setItems(attackerList);
         defenderView.setItems(defenderList);
-        timeOfDayCombo.getItems().setAll(TimeOfDay.values());
-        timeOfDayCombo.setValue(TimeOfDay.NONE);
-        timeOfDayCombo.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(TimeOfDay timeOfDay) {
-                if (timeOfDay == TimeOfDay.NONE) {
-                    return "Time Of Day";
-                }
-                return timeOfDay.toString();
-            }
-
-            @Override
-            public TimeOfDay fromString(String string) {
-                if (string == null || string.equals("Time Of Day")) {
-                    return TimeOfDay.NONE;
-                }
-                return TimeOfDay.valueOf(string);
-            }
-        });
         // --- BINDINGS FOR ATTACKER BUTTONS ---
         BooleanBinding noAttackerSelected = attackerView.getSelectionModel().selectedItemProperty().isNull();
         dupAttackerB.disableProperty().bind(noAttackerSelected);
@@ -100,8 +94,6 @@ public class DmgCalController {
         dupDefenderB.disableProperty().bind(noDefenderSelected);
         editDefenderB.disableProperty().bind(noDefenderSelected);
         removeDefenderB.disableProperty().bind(noDefenderSelected);
-
-        // --- BINDINGS FOR MENUS AND CALC BUTTON ---
         calB.disableProperty().bind(
                 new BooleanBinding() {
                     {
@@ -149,6 +141,26 @@ public class DmgCalController {
         });
         attackerView.setCellFactory(_ -> createUnitCell());
         defenderView.setCellFactory(_ -> createUnitCell());
+        IconCombo.setup(moonCombo, MoonCycle.NONE, MoonCycle.values(), MoonCycle::getIconPath);
+        numberOfTurnsSpinner.setValueFactory(
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(MIN_TURNS, MAX_TURNS, 1));
+        numberOfTurnsSpinner.setEditable(true);
+        numberOfTurnsSpinner.getEditor().setTextFormatter(new TextFormatter<>(
+                new IntegerStringConverter(), MIN_TURNS,
+                c -> {
+                    String next = c.getControlNewText();
+                    if (next.isEmpty()) return c;                       // allow clearing mid-edit
+                    if (!next.matches("\\d{1,9}")) return null;         // digits only, no overflow
+                    int v = Math.clamp(Long.parseLong(next), MIN_TURNS, MAX_TURNS);
+                    String fixed = String.valueOf(v);
+                    if (fixed.equals(next)) return c;
+                    c.setRange(0, c.getControlText().length());         // replace the whole text
+                    c.setText(fixed);
+                    c.selectRange(fixed.length(), fixed.length());      // caret at the end
+                    return c;
+                }));
+        moonCombo.setValue(MoonCycle.NONE);
+        setupTimeOfDayButton();
         Platform.runLater(() -> {
             Stage stage = (Stage) attackerView.getScene().getWindow();
             stage.setWidth(1280);
@@ -186,6 +198,63 @@ public class DmgCalController {
             }
         };
     }
+    private void setupTimeOfDayButton() {
+        ImageView iconView = new ImageView();
+        iconView.setFitWidth(18);
+        iconView.setFitHeight(18);
+        iconView.setPreserveRatio(true);
+        iconView.setSmooth(true);
+
+        Runnable refresh = () -> {
+            boolean isNone = (timeOfDay == null || timeOfDay == TimeOfDay.NONE);
+            if (isNone) {
+                if (!timeOfDayBtn.getStyleClass().contains("empty-slot")) {
+                    timeOfDayBtn.getStyleClass().add("empty-slot");
+                }
+                timeOfDayBtn.setGraphic(null);
+                timeOfDayBtn.setText("—");
+                timeOfDayBtn.setTooltip(new Tooltip("Time of Day: None (Left-click: cycle, Right-click: clear)"));
+            } else {
+                timeOfDayBtn.getStyleClass().remove("empty-slot");
+                Image img = loadIcon(timeOfDay.getIconPath());
+                if (img != null) {
+                    iconView.setImage(img);
+                    timeOfDayBtn.setGraphic(iconView);
+                    timeOfDayBtn.setText(null);
+                } else {
+                    timeOfDayBtn.setGraphic(null);
+                    timeOfDayBtn.setText(timeOfDay.name().substring(0, 1));
+                }
+                timeOfDayBtn.setTooltip(new Tooltip(timeOfDay + " (Left-click: next, Right-click: clear)"));
+            }
+        };
+
+        refresh.run();
+
+        timeOfDayBtn.setOnAction(_ -> {
+            List<TimeOfDay> valid = List.of(TimeOfDay.DAY, TimeOfDay.NIGHT);
+            int idx = valid.indexOf(timeOfDay);
+            timeOfDay = valid.get((idx + 1) % valid.size());
+            refresh.run();
+        });
+
+        // Right-click: reset straight to NONE
+        timeOfDayBtn.setOnMouseClicked(e -> {
+            if (e.getButton() == MouseButton.SECONDARY) {
+                timeOfDay = TimeOfDay.NONE;
+                refresh.run();
+                e.consume();
+            }
+        });
+    }
+
+    private static Image loadIcon(String path) {
+        if (path == null) return null;
+        return ICON_CACHE.computeIfAbsent(path, p -> {
+            var stream = DmgCalController.class.getResourceAsStream(p);
+            return stream != null ? new Image(stream, 0, 0, true, true) : null;
+        });
+    }
     private static void addSegment(TextFlow flow, String text, SkillSource source) {
         if (!flow.getChildren().isEmpty()) {
             Text sep = new Text(" · ");
@@ -214,7 +283,7 @@ public class DmgCalController {
     // ─── ATTACKER ACTIONS ───────────────────────────────────────────────────
     @FXML
     private void onAddAttackerClick() {
-        showDialog(UnitTemplate.DUMMY, true);
+        showDialog(true);
     }
 
     @FXML
@@ -238,7 +307,7 @@ public class DmgCalController {
     // ─── DEFENDER ACTIONS ────────────────────────────────────────────────────
     @FXML
     private void onAddDefenderClick() {
-        showDialog(UnitTemplate.DUMMY, false);
+        showDialog(false);
     }
 
     @FXML
@@ -266,7 +335,7 @@ public class DmgCalController {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Table.fxml"));
             Parent root = loader.load();
             TableController tableController = loader.getController();
-            tableController.updateDamagePotential(attackerView.getItems(), defenderView.getItems(),timeOfDayCombo.getValue());
+            tableController.updateDamagePotential(attackerView.getItems(), defenderView.getItems(), timeOfDay,moonCombo.getValue(),numberOfTurnsSpinner.getValue());
             Stage stage = new Stage();
             stage.setTitle("Damage Potential Table");
             stage.setScene(new Scene(root));
@@ -413,11 +482,11 @@ public class DmgCalController {
         }
     }
 
-    private void showDialog(UnitTemplate template, boolean isAttacker) {
-        if (template.isHero())
-            showDialog(new HeroUnit(template), isAttacker);
+    private void showDialog(boolean isAttacker) {
+        if (UnitTemplate.DUMMY.isHero())
+            showDialog(new HeroUnit(UnitTemplate.DUMMY), isAttacker);
         else
-            showDialog(new GenericUnit(template), isAttacker);
+            showDialog(new GenericUnit(UnitTemplate.DUMMY), isAttacker);
     }
 
     private void handleError(Exception e) {

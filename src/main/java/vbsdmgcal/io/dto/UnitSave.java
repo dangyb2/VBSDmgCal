@@ -1,6 +1,8 @@
 package vbsdmgcal.io.dto;
 
-import vbsdmgcal.model.race.Race;
+import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.UnitClass;
+import vbsdmgcal.model.Race;
 
 import java.util.List;
 import java.util.Map;
@@ -10,6 +12,9 @@ public record UnitSave(
         int version,
         String templateId,
         String name,
+        MoonCycle moonCycle1,
+        MoonCycle moonCycle2,
+        UnitClass unitClass,
         Integer exp,
         Integer valor,
         Integer magnitude,
@@ -23,13 +28,15 @@ public record UnitSave(
         String prefix,
         String suffix,
         String heroTitle
-)
-{
+) {
     public record SkillEdits(
             Map<String, Integer> skills,
             Map<String, Integer> slay,
             Map<String, Integer> sap,
-            Map<String, Integer> dominate) {}
-    public record AssistSave(String skill, int level) {}
+            Map<String, Integer> dominate) {
+    }
+
+    public record AssistSave(String skill, int level) {
+    }
 
 }

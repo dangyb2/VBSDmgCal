@@ -5,9 +5,11 @@ import vbsdmgcal.io.LoadReport;
 import vbsdmgcal.io.dto.StatBonus;
 import vbsdmgcal.io.dto.UnitSave;
 import vbsdmgcal.io.dto.UnitSave.SkillEdits;
+import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.Trait;
 import vbsdmgcal.model.equipment.EquipSlot;
 import vbsdmgcal.model.equipment.Equipment;
-import vbsdmgcal.model.race.Race;
+import vbsdmgcal.model.Race;
 import vbsdmgcal.model.skill.AssistSkill;
 import vbsdmgcal.model.skill.AssistSkillInstance;
 import vbsdmgcal.model.skill.Skill;
@@ -21,6 +23,7 @@ import vbsdmgcal.model.stats.UnitStatsModifier;
 
 import java.util.*;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 public final class UnitSaveMapper {
     public static final int CURRENT_VERSION = 1;
@@ -48,7 +51,27 @@ public final class UnitSaveMapper {
         UnitSave.AssistSave assist = a.isNone() ? null : new UnitSave.AssistSave(a.getSkill().name(), a.getLevel());
         Set<Race> races = u.getRaces();
 
-        return new UnitSave(CURRENT_VERSION, u.getTemplateId(), diff(u.getName(), template.getName()), diff(u.getExp(), template.getExp()), diff(u.getValor(), template.getValor()), diff(u.getMagnitude(), template.getMagnitude()), diff(u.getCost(), template.getCost()), races, bonusOf(u.getModifiers()), diff(u.isLeader(), template.isLeader()), assist, diffSkills(u.getBaseSkills(), template.getBaseSkills()), equips, prefix, suffix, hero);
+        return new UnitSave(
+                CURRENT_VERSION,
+                u.getTemplateId(),
+                diff(u.getName(), template.getName()),
+                diff(u.getMoonCycle1(), template.getMoonCycle1()),
+                diff(u.getMoonCycle2(), template.getMoonCycle2()),
+                diff(u.getUnitClass(), template.getUnitClass()),
+                diff(u.getExp(), template.getExp()),
+                diff(u.getValor(), template.getValor()),
+                diff(u.getMagnitude(), template.getMagnitude()),
+                diff(u.getCost(), template.getCost()),
+                races,
+                bonusOf(u.getModifiers()),
+                diff(u.isLeader(), template.isLeader()),
+                assist,
+                diffSkills(u.getBaseSkills(), template.getBaseSkills()),
+                equips,
+                prefix,
+                suffix,
+                hero
+        );
     }
 
     // ── Load ──────────────────────────────────────────────────────────────
@@ -59,7 +82,10 @@ public final class UnitSaveMapper {
         if (s.templateId() == null) throw new IllegalArgumentException("Save has no templateId");
 
         Unit u = catalog.newUnit(s.templateId());   // fresh deep copy; throws if the id is unknown
-
+        if (s.name() != null) u.setName(s.name());
+        if (s.moonCycle1() != null) u.setMoonCycle1(s.moonCycle1());
+        if (s.moonCycle2() != null) u.setMoonCycle2(s.moonCycle2());
+        if (s.unitClass() != null) u.setUnitClass(s.unitClass());
         if (s.name() != null) u.setName(s.name());
         if (s.exp() != null) u.setExp(s.exp());
         if (s.valor() != null) u.setValor(s.valor());
@@ -119,37 +145,59 @@ public final class UnitSaveMapper {
     }
 
     // ── Skill deltas ──────────────────────────────────────────────────────
-
     static SkillEdits diffSkills(SkillLoadOut cur, SkillLoadOut base) {
-        SkillEdits e = new SkillEdits(diffMap(cur.getNormalSkills(), base.getNormalSkills()), diffMap(cur.getSlays(), base.getSlays()), diffMap(cur.getSaps(), base.getSaps()), diffMap(cur.getDominates(), base.getDominates()));
+        SkillEdits e = new SkillEdits(
+                diffMap(cur.getNormalSkills(), base.getNormalSkills(), Skill::name),
+                diffMap(cur.getSlays(), base.getSlays(), Trait::name),
+                diffMap(cur.getSaps(), base.getSaps(), Trait::name),
+                diffMap(cur.getDominates(), base.getDominates(), Trait::name));
         boolean empty = e.skills() == null && e.slay() == null && e.sap() == null && e.dominate() == null;
         return empty ? null : e;
     }
-
-    private static <K extends Enum<K>> Map<String, Integer> diffMap(Map<K, Integer> cur, Map<K, Integer> base) {
+    private static <K> Map<String, Integer> diffMap(Map<K, Integer> cur, Map<K, Integer> base,
+                                                    Function<K, String> keyName) {
         Set<K> keys = new HashSet<>(cur.keySet());
         keys.addAll(base.keySet());
         Map<String, Integer> out = new TreeMap<>();
         for (K k : keys) {
             int c = cur.getOrDefault(k, 0), b = base.getOrDefault(k, 0);
-            if (c != b) out.put(k.name(), c);          // 0 means "removed"
+            if (c != b) out.put(keyName.apply(k), c);   // 0 means "removed"
         }
         return out.isEmpty() ? null : out;
     }
 
     static void applySkills(SkillLoadOut target, SkillEdits e, LoadReport report) {
         if (e == null) return;
-        applyMap(e.skills(), Skill.class, target::setNormalSkill, report);
-        applyMap(e.slay(), Race.class, target::setSlay, report);
-        applyMap(e.sap(), Race.class, target::setSap, report);
-        applyMap(e.dominate(), Race.class, target::setDominate, report);
+        applyMap(e.skills(),   Skill::valueOf,             target::setNormalSkill, report);
+        applyMap(e.slay(),     UnitSaveMapper::parseTrait, target::setSlay,        report);
+        applyMap(e.sap(),      UnitSaveMapper::parseTrait, target::setSap,         report);
+        applyMap(e.dominate(), UnitSaveMapper::parseTrait, target::setDominate,    report);
+    }
+    private static final Map<String, Trait> TRAITS_BY_NAME = buildTraitTable();
+
+    private static Map<String, Trait> buildTraitTable() {
+        Map<String, Trait> m = new HashMap<>();
+        for (Race r : Race.values()) m.put(r.name(), r);
+        for (MoonCycle c : MoonCycle.values()) {
+            if (c == MoonCycle.NONE) continue;                 // placeholder, never a real trait
+            if (m.put(c.name(), c) != null)
+                throw new IllegalStateException("Race and MoonCycle share the name " + c.name()
+                        + "; saves can no longer tell them apart");
+        }
+        return Map.copyOf(m);
     }
 
-    private static <K extends Enum<K>> void applyMap(Map<String, Integer> edits, Class<K> type, BiConsumer<K, Integer> setter, LoadReport report) {
+    private static Trait parseTrait(String name) {
+        Trait t = name == null ? null : TRAITS_BY_NAME.get(name);
+        if (t == null) throw new IllegalArgumentException("Unknown trait: " + name);
+        return t;
+    }
+    private static <K> void applyMap(Map<String, Integer> edits, Function<String, K> parser,
+                                     BiConsumer<K, Integer> setter, LoadReport report) {
         if (edits == null) return;
         edits.forEach((name, level) -> {
             try {
-                setter.accept(Enum.valueOf(type, name), level);
+                setter.accept(parser.apply(name), level);
             } catch (IllegalArgumentException | NullPointerException ex) {
                 report.error("skill edit", name, ex);
             }

@@ -22,14 +22,17 @@ module vbsdmgcal {
     opens vbsdmgcal.model.unit to javafx.fxml;
     exports vbsdmgcal.model.skill;
     opens vbsdmgcal.model.skill to javafx.fxml;
-    exports vbsdmgcal.model.race;
     exports vbsdmgcal.io;
-    opens vbsdmgcal.model.race to javafx.fxml;
     exports vbsdmgcal.util;
     exports vbsdmgcal.combat;
+    exports vbsdmgcal.model;
+
     exports vbsdmgcal.model.stats;
     exports vbsdmgcal.ui;
     opens vbsdmgcal.ui to javafx.fxml;
     opens vbsdmgcal.combat to javafx.fxml;
     opens vbsdmgcal.util to javafx.fxml;
+    exports vbsdmgcal.controller.unitdialouge;
+    opens vbsdmgcal.controller.unitdialouge to javafx.fxml, org.controlsfx.controls;
+    opens vbsdmgcal.model to javafx.fxml;
 }

@@ -31,7 +31,7 @@ public class DmgCalApplication extends Application {
         Scene scene = new Scene(fxmlLoader.load());
         DmgCalController controller = fxmlLoader.getController();
         controller.setCatalog(catalog);
-        stage.setResizable(false);
+
         stage.setScene(scene);
         stage.show();
     }

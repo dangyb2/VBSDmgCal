@@ -102,7 +102,6 @@ public enum Skill {
     }
     public static Optional<Skill> fromName(String name) {
         if (name == null) return Optional.empty();
-        // Handles both "RANGED_ATTACK" and "Ranged Attack"
         String normalized = name.trim().replace(' ', '_').toUpperCase(Locale.ROOT);
         return Optional.ofNullable(BY_NAME.get(normalized));
     }
@@ -115,6 +114,5 @@ public enum Skill {
             EnumSet.of(NULL_DEVOUR, HEART_PIERCE, GIANT_SLAY)
     );
     public static final Set<Skill> ALT_SKILLS = Collections.unmodifiableSet(EnumSet.of(CRITICAL_BOOST, ADDED_ATTACK, NULL_DEVOUR, RAMPAGE_ATTACK, CRITICAL_RESIST, PARRY, EVADE, BLOCK, DEFENSE_SPECIALIST));
-    public static final Set<Skill> EX_SKILLS = Collections.unmodifiableSet(EnumSet.of(WILD_FANG, EVOLVE));
 
 }

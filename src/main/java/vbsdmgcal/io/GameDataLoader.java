@@ -5,8 +5,11 @@ import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import vbsdmgcal.io.dto.*;
 import vbsdmgcal.io.mapper.*;
+import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.Trait;
+import vbsdmgcal.model.UnitClass;
 import vbsdmgcal.model.equipment.*;
-import vbsdmgcal.model.race.Race;
+import vbsdmgcal.model.Race;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.SkillLoadOut;
 import vbsdmgcal.model.skill.SkillSource;
@@ -82,12 +85,13 @@ public class GameDataLoader {
                 dto.basic()._def(), dto.basic()._spd());
         SkillLoadOut base = loadSkills(SkillSource.BASE,dto.skillBase(), report);
         SkillLoadOut leader = loadSkills(SkillSource.LEADER,dto.leader(), report);
-        racesFromChars(dto.special()).forEach(r -> base.putSlay(r, 1));
+        traitsFromChars(dto.special()).forEach(r -> base.putSlay(r, 1));
         Set<Race> races = racesFromChars(dto.tribe());
         String name = translate(dto.name());
         boolean isHero = heroIds.contains(dto.id());
-        return new UnitTemplate(dto.id(), name, stats, dto.cost(), dto.growth(), races, base, leader,
-                EquipType.fromId(dto.equipSlot1Id()), EquipType.fromId(dto.equipSlot2Id()), isHero);
+        return new UnitTemplate(dto.id(), name, MoonCycle.fromId(dto.divine().get(0)),MoonCycle.fromId(dto.divine().get(1)),
+                UnitClass.fromId(dto.job()), stats, dto.cost(), dto.growth(), races, base, leader,
+                EquipType.fromId(dto.equipID().get(0)), EquipType.fromId(dto.equipID().get(1)), isHero);
 
     }
 
@@ -104,11 +108,11 @@ public class GameDataLoader {
             out.putNormalSkill(skill, power);
             return;
         }
-        Race race = RaceMapper.getRaceFromKanji(name);
-        if (race != null) {
-            if (name.endsWith("支配")) out.putDominate(race, power);
-            else if (name.endsWith("弱体")) out.putSap(race, power);
-            else if (name.endsWith("特攻")) out.putSlay(race, power);
+        Trait trait = TraitMapper.getTraitFromKanji(name);
+        if (trait != null) {
+            if (name.endsWith("支配")) out.putDominate(trait, power);
+            else if (name.endsWith("弱体")) out.putSap(trait, power);
+            else if (name.endsWith("特攻")) out.putSlay(trait, power);
             else report.unmappedSkill(name);
             return;
         }
@@ -155,7 +159,7 @@ public class GameDataLoader {
                 SkillLoadOut skills = loadSkills(SkillSource.TITLE,
                         dto.attach() == null ? null : List.of(dto.attach()), report);
                 if (!isBlank(dto.special()))
-                    racesFromChars(dto.special().substring(0, 1)).forEach(r -> skills.putSlay(r, 1));
+                    traitsFromChars(dto.special().substring(0, 1)).forEach(r -> skills.putSlay(r, 1));
 
                 GenericTitle title = new GenericTitle(translate(dto.name()), dto.rank(),
                         statsFrom(dto.status()), skills, slot);
@@ -267,16 +271,21 @@ public class GameDataLoader {
         return out;
     }
 
-    private static Set<Race> racesFromChars(String chars) {
-        Set<Race> out = EnumSet.noneOf(Race.class);
+    private static Set<Trait> traitsFromChars(String chars) {
+        Set<Trait> out = new HashSet<>();
         if (chars == null) return out;
         for (char c : chars.toCharArray()) {
-            Race r = RaceMapper.getRaceFromChar(c);
-            if (r != null) out.add(r);
+            Trait trait = TraitMapper.getTraitFromChar(c);
+            if (trait != null) out.add(trait);
         }
         return out;
     }
-
+    private static Set<Race> racesFromChars(String chars) {
+        Set<Race> out = EnumSet.noneOf(Race.class);
+        for (Trait t : traitsFromChars(chars))
+            if (t instanceof Race r && r != Race.ALL) out.add(r);
+        return out;
+    }
     private static final Pattern HERO_TITLE_ID = Pattern.compile("[a-z]\\d+");
 
     private static boolean isHeroTitleId(String id) {

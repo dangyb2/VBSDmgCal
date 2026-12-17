@@ -6,6 +6,8 @@ import java.util.List;
 public record UnitDataSetDTO(
         String id,
         String name,
+        List<Integer> divine,
+        int job,
         int cost,
         char growth,
         String tribe,
@@ -13,6 +15,5 @@ public record UnitDataSetDTO(
         StatBaseDTO basic,
         List<SkillDataDTO> skillBase,
         List<SkillDataDTO> leader,
-        int equipSlot1Id,
-        int equipSlot2Id
+        List<Integer> equipID
 ) {}

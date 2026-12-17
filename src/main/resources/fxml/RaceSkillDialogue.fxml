@@ -4,7 +4,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.Button?>
 <VBox alignment="CENTER" spacing="20.0" xmlns:fx="http://javafx.com/fxml"
-      fx:controller="vbsdmgcal.controller.RaceSkillDialogueController"
+      fx:controller="vbsdmgcal.controller.TraitSkillDialogueController"
       styleClass="dialog-root"
       stylesheets="@../css/style.css">
     <padding>

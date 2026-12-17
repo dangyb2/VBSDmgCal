@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.*?>
 <?import javafx.geometry.Insets?>
-
-<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.control.*?>
 <?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
 <VBox xmlns:fx="http://javafx.com/fxml"
       fx:controller="vbsdmgcal.controller.DmgCalController"
       stylesheets="@../css/style.css">
@@ -19,7 +18,24 @@
                 <MenuItem text="Load Folder" onAction="#onLoadFolderClick"/>
             </Menu>
         </MenuBar>
-        <ComboBox fx:id="timeOfDayCombo" prefWidth="120"/>
+        <HBox alignment="CENTER" spacing="7">
+            <VBox alignment="BASELINE_CENTER" spacing="7">
+                <Label text="Number of Turns">
+                </Label>
+                <HBox spacing="7" alignment="CENTER">
+                    <Spinner fx:id="numberOfTurnsSpinner" prefWidth="80"/>
+                </HBox>
+            </VBox>
+            <VBox alignment="BASELINE_CENTER" spacing="7">
+                <Label text="Time">
+                </Label>
+                <HBox spacing="7" alignment="CENTER">
+                    <Button fx:id="timeOfDayBtn" prefWidth="22" minWidth="22" prefHeight="20" minHeight="20"/>
+                    <ComboBox fx:id="moonCombo" prefWidth="25" minWidth="25"/>
+                </HBox>
+            </VBox>
+        </HBox>
+
     </VBox>
 
     <!-- Main panels -->

@@ -5,19 +5,19 @@ import javafx.scene.layout.HBox;
 import javafx.geometry.Pos;
 import vbsdmgcal.model.skill.Skill;
 
-public class RaceSkillInput extends HBox {
+public class TraitSkillInput extends HBox {
     private final TextField skillValueInput;
-    private final RaceToggle raceToggle;
+    private final TraitToggle traitToggle;
 
-    public RaceSkillInput(RaceToggle raceToggle) {
+    public TraitSkillInput(TraitToggle traitToggle) {
         super(5);
-        this.raceToggle = raceToggle;
+        this.traitToggle = traitToggle;
         setAlignment(Pos.CENTER_LEFT);
 
         skillValueInput = new TextField();
         skillValueInput.setPromptText("Value");
         skillValueInput.setPrefWidth(50);
-        skillValueInput.disableProperty().bind(raceToggle.selectedProperty().not());
+        skillValueInput.disableProperty().bind(traitToggle.selectedProperty().not());
         skillValueInput.textProperty().addListener((_, _, newVal) -> {
 
             String sanitized = newVal.replaceAll("\\D", "");
@@ -28,19 +28,19 @@ public class RaceSkillInput extends HBox {
             int value = Math.clamp(Long.parseLong(sanitized), 1, Skill.DEFAULT_CAP);
             skillValueInput.setText(String.valueOf(value));
         });
-        getChildren().addAll(raceToggle, skillValueInput);
+        getChildren().addAll(traitToggle, skillValueInput);
     }
 
     public boolean isSelected() {
-        return raceToggle.isSelected();
+        return traitToggle.isSelected();
     }
 
     public int getSkillValue() throws NumberFormatException {
         return Integer.parseInt(skillValueInput.getText());
     }
 
-    public RaceToggle getRaceBox() {
-        return this.raceToggle;
+    public TraitToggle getRaceBox() {
+        return this.traitToggle;
     }
 
     public void setSkillValue(int value) {

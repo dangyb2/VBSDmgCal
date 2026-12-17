@@ -30,16 +30,7 @@ public class MutableUnitStats {
         setSpd(spd);
     }
 
-    public void add(int dHp, int dAtk, int dDef, int dSpd) {
-        setHp(hp + dHp);
-        setAtk(atk + dAtk);
-        setDef(def + dDef);
-        setSpd(spd + dSpd);
-    }
 
-    public void add(int dAtk, int dDef, int dSpd) {
-        add(0, dAtk, dDef, dSpd);
-    }
 
     public void set(int hp, int atk, int def, int spd) {
         setHp(hp);
@@ -50,6 +41,15 @@ public class MutableUnitStats {
 
     public void set(int atk, int def, int spd) {
         set(hp, atk, def, spd);
+    }
+    public void add(int dHp, int dAtk, int dDef, int dSpd) {
+        setHp(hp + dHp);
+        setAtk(atk + dAtk);
+        setDef(def + dDef);
+        setSpd(spd + dSpd);
+    }
+    public void add(int dAtk, int dDef, int dSpd) {
+        add(0, dAtk, dDef, dSpd);
     }
 
     public void add(@NotNull UnitStatsModifier modifier) {
@@ -103,7 +103,12 @@ public class MutableUnitStats {
         setDef(stats.def());
         setSpd(stats.spd());
     }
-
+    public void ex(double ex){
+        this.add(
+                (int) (this.atk * ex),
+                (int) (this.def * ex),
+                (int) (this.spd * ex));
+    }
     public UnitStats toUnitStats() {
         return new UnitStats(Math.max(hp, 1), atk, def, spd);
     }
