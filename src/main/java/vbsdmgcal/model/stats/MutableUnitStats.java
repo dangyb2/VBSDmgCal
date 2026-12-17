@@ -29,9 +29,9 @@ public class MutableUnitStats {
         setDef(def);
         setSpd(spd);
     }
-
-
-
+    public MutableUnitStats copy() {
+        return new MutableUnitStats(hp, atk, def, spd);
+    }
     public void set(int hp, int atk, int def, int spd) {
         setHp(hp);
         setAtk(atk);

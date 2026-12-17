@@ -41,12 +41,18 @@ public enum Skill {
     CRITICAL_RESIST,
     LETHAL_RESIST,
     RESIST_AILMENT(1),
+    MULTI_AILMENT(1),
     COUNTER_AILMENT(1),
     DIMENSIONAL_BARRIER,
     PARRY,
     EVADE,
     BLOCK(75),
     DEFENSE_SPECIALIST,
+    PIERCE_NULL(1),
+    WIDE_NULL(1),
+    CROSS_NULL(1),
+    ALL_NULL(1),
+    SURROUND_NULL(1),
     RANGED_NULL(1),
     DRAGON_SCALE,
     FATE_ALTER,
@@ -113,6 +119,6 @@ public enum Skill {
     public static final Set<Skill> DEFENDER_MUL_SKILLS = Collections.unmodifiableSet(
             EnumSet.of(NULL_DEVOUR, HEART_PIERCE, GIANT_SLAY)
     );
-    public static final Set<Skill> ALT_SKILLS = Collections.unmodifiableSet(EnumSet.of(CRITICAL_BOOST, ADDED_ATTACK, NULL_DEVOUR, RAMPAGE_ATTACK, CRITICAL_RESIST, PARRY, EVADE, BLOCK, DEFENSE_SPECIALIST));
+    public static final Set<Skill> FATE_SKILLS = Collections.unmodifiableSet(EnumSet.of(CRITICAL_BOOST, ADDED_ATTACK, NULL_DEVOUR, RAMPAGE_ATTACK, CRITICAL_RESIST, PARRY, EVADE, BLOCK, DEFENSE_SPECIALIST));
 
 }

@@ -4,7 +4,6 @@ import java.util.*;
 import java.util.function.Predicate;
 
 import org.jetbrains.annotations.NotNull;
-import vbsdmgcal.model.Race;
 import vbsdmgcal.model.Trait;
 
 public final class SkillLoadOut {
@@ -111,7 +110,7 @@ public final class SkillLoadOut {
     public int getEffectiveNormalSkill(Skill s) {
         int level = getRawNormalSkill(s);
         if (level == 0) return 0;
-        if (Skill.ALT_SKILLS.contains(s)) level += getRawNormalSkill(Skill.FATE_ALTER);
+        if (Skill.FATE_SKILLS.contains(s)) level += getRawNormalSkill(Skill.FATE_ALTER);
         return Math.min(s.cap, level);
     }
 

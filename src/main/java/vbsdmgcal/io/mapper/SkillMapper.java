@@ -40,8 +40,6 @@ public class SkillMapper {
             case "攻撃支配" -> Skill.ATTACK_DOMINATE;
             case "速度支配" -> Skill.SPEED_DOMINATE;
             case "防御支配" -> Skill.DEFENSE_DOMINATE;
-
-            // --- Hybrid / Engine Skills ---
             case "運命改変" -> Skill.FATE_ALTER;
             case "狂奔の牙" -> Skill.WILD_FANG;
             case "加速進化" -> Skill.EVOLVE;
@@ -52,14 +50,10 @@ public class SkillMapper {
             case "血の起源" -> Skill.PURE_BLOOD;
             case "竜歌覚醒" -> Skill.DRAGON_SONG;
             case "竜歌共鳴" -> Skill.DRAGON_RESONANCE;
-
-            // --- Time / Weather Adaptation ---
             case "夜戦適応" -> Skill.NIGHT_ADAPTED;
             case "日中適応" -> Skill.SUN_ADAPTED;
             case "夜行生物" -> Skill.NOCTURNAL;
             case "太陽信仰" -> Skill.SUN_WORSHIP;
-
-            // --- Defense / Mitigation ---
             case "専守防衛" -> Skill.DEFENSE_ONLY;
             case "堅守体躯" -> Skill.HARDY_PHYSIQUE;
             case "神魔体躯" -> Skill.GODLY_PHYSIQUE;
@@ -75,8 +69,6 @@ public class SkillMapper {
             case "至高の盾" -> Skill.DEFENSE_SPECIALIST;
             case "遠隔無効" -> Skill.RANGED_NULL;
             case "竜鱗守護" -> Skill.DRAGON_SCALE;
-
-            // --- Saps (Debuffs) ---
             case "攻撃弱体" -> Skill.SAP_ATTACK;
             case "防御弱体" -> Skill.SAP_DEFENSE;
             case "速度弱体" -> Skill.SAP_SPEED;
@@ -85,6 +77,12 @@ public class SkillMapper {
             case "反撃異常" -> Skill.COUNTER_AILMENT;
             case "精神遮断" -> Skill.MENTAL_BLOCK;
             case "勇猛果敢" -> Skill.BRAVEHEART;
+            case "複数異常" -> Skill.MULTI_AILMENT;
+            case "貫通無効" -> Skill.PIERCE_NULL;
+            case "扇形無効" -> Skill.WIDE_NULL;
+            case "十字無効" -> Skill.CROSS_NULL;
+            case "全域無効" -> Skill.ALL_NULL;
+            case "包囲無効" -> Skill.SURROUND_NULL;
             default -> null;
         };
     }

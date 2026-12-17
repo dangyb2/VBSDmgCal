@@ -11,6 +11,7 @@ import vbsdmgcal.model.stats.MutableUnitStats;
 import vbsdmgcal.model.unit.Unit;
 
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 
@@ -35,6 +36,18 @@ public class Combatant {
         maxHp = combatStats.getHp();
         this.skills = unit.totalLoadOut();
         this.isAttacker = isAttacker;
+    }
+    public Combatant(@NotNull Combatant combatant) {
+        Objects.requireNonNull(combatant);
+        this.name = combatant.name;
+        this.moonCycle1 = combatant.moonCycle1;
+        this.moonCycle2 = combatant.moonCycle2;
+        this.unitClass = combatant.unitClass;
+        this.races = new HashSet<>(combatant.races);
+        this.maxHp = combatant.maxHp;
+        this.skills = combatant.skills.copy();
+        this.isAttacker = combatant.isAttacker;
+        this.combatStats = combatant.combatStats.copy();
     }
 
      public String getName() {

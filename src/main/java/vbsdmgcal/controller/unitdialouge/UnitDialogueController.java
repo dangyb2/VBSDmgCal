@@ -200,10 +200,13 @@ public class UnitDialogueController {
     }
 
     private void applyTemplate(UnitTemplate template) {
+        AssistSkillInstance prevAssist = newUnit.getAssistSkill();
+
         newUnit = template.isHero() ? new HeroUnit(template) : new GenericUnit(template);
+        newUnit.setAssistSkill(prevAssist.copy());
+
         populateFrom(newUnit, dmgCalController);
     }
-
     // ── populate ─────────────────────────────────────────────────────────────
 
     public void open(Unit oldUnit, Unit newUnit, DmgCalController controller) {

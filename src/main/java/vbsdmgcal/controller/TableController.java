@@ -20,7 +20,6 @@ import vbsdmgcal.util.DamagePotential;
 import vbsdmgcal.util.DamageResult;
 import vbsdmgcal.model.unit.Unit;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -98,14 +97,13 @@ public class TableController {
 
         Task<List<DamagePotential>> task = new Task<>() {
             @Override protected List<DamagePotential> call() {
-                List<DamagePotential> rows = new ArrayList<>(atk.size() * def.size());
-                for (Unit d : def)
-                    for (Unit a : atk) {
-                        DamageResult r = Fight.dmgCal(a, d, timeOfDay, moonCycle,numberOfTurns);
-                        rows.add(new DamagePotential(a.getName(), d.getName(),
-                                r.hitChance(), r.critChance(), r.avgDmg(), r.avgDmgTaken()));
-                    }
-                return rows;
+                return def.parallelStream()
+                        .flatMap(d -> atk.stream().map(a -> {
+                            DamageResult r = Fight.dmgCal(a, d, timeOfDay, moonCycle, numberOfTurns);
+                            return new DamagePotential(a.getName(), d.getName(),
+                                    r.hitChance(), r.critChance(), r.avgDmg(), r.avgDmgTaken());
+                        }))
+                        .toList();
             }
         };
         task.setOnSucceeded(e -> masterData.setAll(task.getValue()));

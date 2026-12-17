@@ -19,10 +19,10 @@
 
     <TableView fx:id="damagePotentialView" VBox.vgrow="ALWAYS">
         <columns>
-            <TableColumn fx:id="attackerColumn" text="Attacker" prefWidth="100">
+            <TableColumn fx:id="attackerColumn" text="Attacker" prefWidth="150">
             </TableColumn>
 
-            <TableColumn fx:id="defenderColumn" text="Defender" prefWidth="100">
+            <TableColumn fx:id="defenderColumn" text="Defender" prefWidth="150">
             </TableColumn>
             <TableColumn fx:id="hitChanceColumn" text="Hit Chance (%)" prefWidth="100"  >
             </TableColumn>

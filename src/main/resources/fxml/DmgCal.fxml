@@ -30,7 +30,7 @@
                 <Label text="Time">
                 </Label>
                 <HBox spacing="7" alignment="CENTER">
-                    <Button fx:id="timeOfDayBtn" prefWidth="22" minWidth="22" prefHeight="20" minHeight="20"/>
+                    <Button fx:id="timeOfDayBtn" styleClass=" icon-slot" prefWidth="22" minWidth="22" prefHeight="20" minHeight="20"/>
                     <ComboBox fx:id="moonCombo" prefWidth="25" minWidth="25"/>
                 </HBox>
             </VBox>

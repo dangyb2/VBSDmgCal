@@ -230,7 +230,7 @@
     -fx-padding: 2;
     -fx-alignment: center;
 }
-
+.icon-slot { -fx-padding: 0; -fx-font-size: 11px; }
 /* our overlay arrow */
 .icon-combo-arrow {
     -fx-background-color: white;

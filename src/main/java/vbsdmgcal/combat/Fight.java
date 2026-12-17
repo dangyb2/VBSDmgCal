@@ -8,12 +8,12 @@ import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.model.Trait;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.SkillLoadOut;
+import vbsdmgcal.model.stats.UnitStats;
 import vbsdmgcal.model.unit.Unit;
 import vbsdmgcal.util.DamageResult;
 
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
+import java.util.random.RandomGenerator;
 
 public class Fight {
     public static final double COUNTER_ATTACK_REDUCTION_MODIFIER = 3;
@@ -24,13 +24,13 @@ public class Fight {
     public static final double MULTI_ATK_DMG_PER_LV = 0.35;
     public static final int MULTI_ATK_REDUCTION_PER_LVL = 5;
     public static final double HEART_PIERCE_REDUCTION = 25.0;
-    public static final double BLOCK_DMG_REDUCTION = 0.75;
+    public static final double BLOCK_DMG_MODIFIER = 0.25;
     public static final double GIANT_SLAY_PHYSIQUE_REDUCE = 10.0;
-    // Focus Attack multipliers
     public static final double FOCUSED_ATK_BASE = 1.5;
     public static final double FOCUSED_ATK_PIERCE = 2.0;
     public static final double FOCUSED_ATK_MAX = 2.5;
-
+    private static final int TRIALS = 10_000;
+    private static final int MAX_TARGETS = 6;
     private static void applyStatDebuff(Combatant debuffer,
                                         Combatant enemy) {
         int deduction;
@@ -165,9 +165,20 @@ public class Fight {
         return Math.clamp(baseCritChance + critChanceModifier, 5, cap) / 100.0;
     }
 
-    private static double calculateParryChance(Combatant defender, Combatant attacker, double attackerCritChance) {
-        if (attacker.getSkill(Skill.DIMENSIONAL_SLASH) > 0) return 0;
+    private static double calculateBlockChance(Combatant self, Combatant opponent) {
 
+        if (opponent.hasSkill(Skill.FOCUSED_ATTACK))
+            return 0;
+
+        return Math.clamp(self.getSkill(Skill.BLOCK)
+                        + self.getSkill(Skill.DIMENSIONAL_BARRIER)
+                        + self.getSkill(Skill.DEFENSE_SPECIALIST)
+                        - opponent.getSkill(Skill.RAMPAGE_ATTACK),
+                0, Skill.BLOCK.cap) / 100.0;
+    }
+
+    private static double calculateParryChance(Combatant attacker, Combatant defender) {
+        if (attacker.getSkill(Skill.DIMENSIONAL_SLASH) > 0) return 0;
         double parryChance = defender.getSkill(Skill.PARRY)
                 + defender.getSkill(Skill.DIMENSIONAL_SLASH)
                 + defender.getSkill(Skill.DEFENSE_SPECIALIST);
@@ -175,11 +186,10 @@ public class Fight {
         parryChance -= attacker.getSkill(Skill.RAMPAGE_ATTACK);
         parryChance -= multiAttackAvoidancePenalty(attacker.getSkills());
         parryChance = Math.clamp(parryChance, 0, 100);
-        parryChance *= 1 - attackerCritChance;
         return parryChance / 100.0;
     }
 
-    private static double calculateEvadeChance(Combatant defender, Combatant attacker) {
+    private static double calculateEvadeChance(Combatant attacker, Combatant defender) {
         if (!isRanged(attacker, defender))
             return 0;
         double evadeChance = defender.getSkill(Skill.EVADE)
@@ -191,12 +201,10 @@ public class Fight {
         return Math.clamp(evadeChance, 0, 100) / 100.0;
     }
 
-    private static double calculateHitChance(Combatant defender, Combatant attacker, double attackerCritChance) {
-        double hitChance = 1;
-        hitChance -= defender.getSkill(Skill.TINY_PHYSIQUE) / 100.0;
-        hitChance *= (1 - calculateParryChance(defender, attacker, attackerCritChance));
-        hitChance *= (1 - calculateEvadeChance(defender, attacker));
-        return Math.max(0.0, hitChance);
+    private static double avoidChance(Strike s, double critChance) {
+        double lands = (1 - s.evadeChance) * (1 - s.tiny)
+                * (critChance + (1 - critChance) * (1 - s.parryChance));
+        return 1 - lands;
     }
 
     private static double calculateSlayMultiplier(Combatant self, Combatant defender) {
@@ -236,19 +244,16 @@ public class Fight {
 
     private static double calculateDamageMultiplier(Combatant combatant) {
         double mult = 1.0;
-
         Set<Skill> mulSkills = combatant.isAttacker() ? Skill.ATTACKER_MUL_SKILLS : Skill.DEFENDER_MUL_SKILLS;
         for (Skill mulSkill : mulSkills)
             mult *= 1.0 + combatant.getSkill(mulSkill) / 100.0;
-        int mulAtk = combatant.getSkill(Skill.MULTI_ATTACK);
-        if (mulAtk > 0)
-            mult *= 1.0 + MULTI_ATK_DMG_PER_LV * mulAtk;
+        mult *= 1.0 + MULTI_ATK_DMG_PER_LV * combatant.getSkill(Skill.MULTI_ATTACK);
         double fgBonus = combatant.getSkill(Skill.FINAL_GAMBIT) / 100.0;
         if (fgBonus > 0) {
             fgBonus += combatant.getSkill(Skill.ADDED_ATTACK) / 100.0;
             mult *= 1.0 + fgBonus;
         }
-        if (combatant.getSkill(Skill.FOCUSED_ATTACK) > 0) {
+        if (combatant.hasSkill(Skill.FOCUSED_ATTACK)) {
             double factor = FOCUSED_ATK_BASE;
             if (combatant.getSkill(Skill.PIERCE_ATTACK) > 0 || combatant.getSkill(Skill.WIDE_ATTACK) > 0)
                 factor = FOCUSED_ATK_PIERCE;
@@ -270,8 +275,7 @@ public class Fight {
         double hardy = self.getSkill(Skill.HARDY_PHYSIQUE);
         if (opponent.getSkill(Skill.GIANT_SLAY) > 0 && self.getSkill(Skill.GODLY_PHYSIQUE) == 0)
             hardy = Math.max(0, hardy - GIANT_SLAY_PHYSIQUE_REDUCE);
-        double physMul = (100.0 -
-                Math.max(hardy, self.getSkill(Skill.GODLY_PHYSIQUE))) / 100.0;
+        double physMul = (100.0 - Math.max(hardy, self.getSkill(Skill.GODLY_PHYSIQUE))) / 100.0;
         double tinyMul = 1 + self.getSkill(Skill.TINY_PHYSIQUE) / 100.0;
         double maxPowerAttackMul = 1;
         double counterResistMul = 1;
@@ -280,20 +284,10 @@ public class Fight {
             counterResistMul -= self.getSkill(Skill.COUNTER_RESIST) / 100.0;
         }
 
-        double dOMul = (self.getSkill(Skill.DEFENSE_ONLY) > 0
+        double dOMul = (self.hasSkill(Skill.DEFENSE_ONLY)
                 && !isTaunted(self, opponent))
                 ? DEFENSE_ONLY_MODIFIER : 1.0;
-        double blockMult = 1.0;
-        if (opponent.getSkill(Skill.FOCUSED_ATTACK) == 0) {
-            double block = self.getSkill(Skill.BLOCK)
-                    + self.getSkill(Skill.DIMENSIONAL_BARRIER)
-                    + self.getSkill(Skill.DEFENSE_SPECIALIST);
-            block -= opponent.getSkill(Skill.RAMPAGE_ATTACK);
-            block = Math.clamp(block, 0, Skill.BLOCK.cap);
-            blockMult = 1.0 - block / 100.0 * BLOCK_DMG_REDUCTION;
-        }
-
-        return ibMul * physMul * dOMul * blockMult * tinyMul * maxPowerAttackMul * counterResistMul;
+        return ibMul * physMul * dOMul * tinyMul * maxPowerAttackMul * counterResistMul;
     }
 
     private static boolean hasResistAilment(Combatant attacker) {
@@ -309,109 +303,254 @@ public class Fight {
         self.getCombatStats().setHp(Math.min(hp + (int) (hp * self.getSkill(Skill.VAMPIRIC_ATTACK) / 100.0), self.maxHp));
     }
 
-    /**
-     * The attacker's strike: Helmet Split / Dimensional Slash reduce the defender's defense.
-     */
+
     private static Strike buildAttackProfile(Combatant attacker, Combatant defender) {
         double modHS = (100.0 - attacker.getSkill(Skill.HELMET_SPLIT)) / 100.0; // HS and DS only work on attacker
         double modDSl = Math.min(100, 100.0 - attacker.getSkill(Skill.DIMENSIONAL_SLASH)
                 + defender.getSkill(Skill.DIMENSIONAL_BARRIER)) / 100.0;
-        double totalMul = calculateDamageMultiplier(attacker)
+        double nonCritMul = calculateDamageMultiplier(attacker)
                 * calculateDefenderMitigation(defender, attacker)
                 * calculateSlayMultiplier(attacker, defender)
-                * (1+attacker.getUnitClass().getBonus(defender.getUnitClass()));
-        return toStrike(attacker, defender, modHS * modDSl, totalMul);
+                * (1 + attacker.getUnitClass().getBonus(defender.getUnitClass()));
+
+        return toStrike(attacker, defender, modHS * modDSl, nonCritMul);
     }
 
-    /**
-     * The defender's counterstrike: no defense reduction, and damage is divided by the counter reduction.
-     */
+
     private static Strike buildCounterProfile(Combatant defender, Combatant attacker) {
 
-        double totalMul = calculateDamageMultiplier(defender)
+        double nonCritMul = calculateDamageMultiplier(defender)
                 * calculateDefenderMitigation(attacker, defender)
                 * calculateSlayMultiplier(defender, attacker)
-                * (1+attacker.getUnitClass().getBonus(defender.getUnitClass()))
+                * (1 + defender.getUnitClass().getBonus(attacker.getUnitClass()))
                 / COUNTER_ATTACK_REDUCTION_MODIFIER;
 
-        return toStrike(defender, attacker, 1, totalMul);
+        return toStrike(defender, attacker, 1, nonCritMul);
     }
 
-    private static Strike toStrike(Combatant striker, Combatant target, double nonCritModifier, double totalMul) {
+    private static Strike toStrike(Combatant striker, Combatant target, double nonCritDefModifier, double nonCritMul) {
         double critChanceModifier = calculateCritChanceModifier(striker, target);
         int lethal = striker.getSkill(Skill.LETHAL_CRITICAL);
-        double critModifier = lethal > 0 ? nonCritModifier * LETHAL_CRIT_DEF_MODIFIER : nonCritModifier;
+        double critDefModifier = lethal > 0 ? nonCritDefModifier * LETHAL_CRIT_DEF_MODIFIER : nonCritDefModifier;
         double effectiveLethal = Math.max(0, lethal - target.getSkill(Skill.LETHAL_RESIST));
         double critMul = BASE_CRIT_DMG * (1.0 + effectiveLethal / 100.0);
 
-        double hitChance = calculateHitChance(target, striker, calculateCritChance(striker.hasSkill(Skill.CRITICAL_BOOST), calculateBaseCritChance(striker, target), critChanceModifier));
-        return new Strike(nonCritModifier, critModifier, critChanceModifier, critMul, totalMul, hitChance);
+        return new Strike(target.getSkill(Skill.TINY_PHYSIQUE) / 100.0,
+                calculateEvadeChance(striker, target),
+                calculateParryChance(striker, target),
+                calculateBlockChance(striker, target),
+                critChanceModifier, nonCritDefModifier, critDefModifier,
+                nonCritMul, critMul);
     }
     // ── Main Calculation ──────────────────────────────────────────────────────
 
-    /**
-     * Expected raw damage to one hit, before the hit-chance multiplier is applied by the caller.
-     */
-    private static double hit(Combatant striker, Combatant target, Strike strike) {
+    private static int hit(Combatant striker, Combatant target, Strike strike,
+                           double critChance, RandomGenerator rng) {
         if (!striker.isAttacker() && isRanged(target, striker)) return 0;
-        if (strike.hitChance() <= 0) return 0;
-        double critChance = calculateCritChance(striker.hasSkill(Skill.CRITICAL_BOOST), calculateBaseCritChance(striker, target), strike.critChanceModifier);
-        double normalDmg = baseDmgFormula(striker, (int) (target.getCombatStats().getDef() * strike.defNonCritModifier())) * strike.totalMul();
-        double critDmg = (baseDmgFormula(striker, (int) (target.getCombatStats().getDef() * strike.defCritModifier())) * strike.critMul()) * strike.totalMul();
-        return (critDmg * critChance) + (normalDmg * (1.0 - critChance));
+        if (rng.nextDouble() < strike.evadeChance) return 0;
+        if (rng.nextDouble() < strike.tiny) return 0;
+        double blockModifier = rng.nextDouble() < strike.blockChance ? BLOCK_DMG_MODIFIER : 1;
+        boolean critted = rng.nextDouble() < critChance;
+        if (critted)
+            return (int) (baseDmgFormula(striker, (int) (target.getCombatStats().getDef() * strike.defCritModifier()))
+                    * strike.critMul() * strike.nonCritMul() * blockModifier);
+        if (rng.nextDouble() < strike.parryChance) return 0;
+        return (int) (baseDmgFormula(striker, (int) (target.getCombatStats().getDef() * strike.defNonCritModifier()))
+                * strike.nonCritMul() * blockModifier);
     }
+    /** The defender first, followed by reusable copies for splash attacks. */
+    private static List<Combatant> createTargetPool(Combatant defender) {
+        List<Combatant> pool = new ArrayList<>(MAX_TARGETS);
+        pool.add(defender);
+        while (pool.size() < MAX_TARGETS) {
+            pool.add(new Combatant(defender));
+        }
+        return pool;
+    }
+    private static boolean getsThrough(Combatant defender, boolean bypass, Skill... nulls) {
+        return bypass || Arrays.stream(nulls).noneMatch(defender::hasSkill);
+    }
+    private static List<Combatant> spawnTargets(Combatant attacker, List<Combatant> pool,
+                                                RandomGenerator rng) {
+        if (attacker.hasSkill(Skill.FOCUSED_ATTACK)) return pool.subList(0, 1);
 
-    public static DamageResult dmgCal(@NotNull Unit attackerUnit, @NotNull Unit defenderUnit, @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle, int numberOfTurns) {
+        Combatant defender = pool.getFirst();
+        boolean bypass = rng.nextDouble() < attacker.getSkill(Skill.NULL_DEVOUR) / 100.0;
+        boolean cross = attacker.hasSkill(Skill.CROSS_ATTACK);
+        int count = 1;
+
+        if ((cross || attacker.hasSkill(Skill.PIERCE_ATTACK))
+                && getsThrough(defender, bypass, Skill.PIERCE_NULL, Skill.CROSS_NULL, Skill.SURROUND_NULL)) {
+            count += 1;
+        }
+        if ((cross || attacker.hasSkill(Skill.WIDE_ATTACK))
+                && getsThrough(defender, bypass, Skill.WIDE_NULL, Skill.CROSS_NULL, Skill.SURROUND_NULL)) {
+            count += 2;
+        }
+        if (attacker.hasSkill(Skill.ALL_ATTACK)
+                && getsThrough(defender, bypass, Skill.ALL_NULL, Skill.SURROUND_NULL)) {
+            count = MAX_TARGETS;
+        }
+        if (attacker.hasSkill(Skill.LEGION_ATTACK)
+                && getsThrough(defender, bypass, Skill.SURROUND_NULL)) {
+            count = MAX_TARGETS;
+        }
+        return pool.subList(0, count);
+    }
+    public static DamageResult dmgCal(@NotNull Unit attackerUnit, @NotNull Unit defenderUnit,
+                                      @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
+                                      int numberOfTurns) {
         Objects.requireNonNull(attackerUnit);
         Objects.requireNonNull(defenderUnit);
         Objects.requireNonNull(moonCycle);
         Objects.requireNonNull(timeOfDay);
+        SimResult r = simulate(attackerUnit, defenderUnit, timeOfDay, moonCycle,
+                numberOfTurns, TRIALS, System.nanoTime());
+        return new DamageResult(100.0 - r.avgAvoidPercent(), r.avgCritPercent(),
+                r.meanDealt(), r.meanTaken());
+    }
+
+    private static Trial runTrial(Combatant attacker, List<Combatant> pool,
+                                  Snapshot a0, Snapshot d0,
+                                  Strike attack, Strike counter, double totalHits,
+                                  double atkDragonScale, double defDragonScale,
+                                  int turns, RandomGenerator rng) {
+        a0.restore(attacker);
+        List<Combatant> enemies = spawnTargets(attacker, pool, rng);
+        enemies.forEach(d0::restore);
+        Combatant defender = enemies.getFirst();
+        int wildFangProcs = 0, kills = 0, swings = 0;
+        double dealtSum = 0, takenSum = 0, critSum = 0, avoidSum = 0;
+        boolean dead = false;
+        for (int i = 0; i < turns; i++) {
+            double left = totalHits;
+            while (left > 0) {
+                if (rng.nextDouble() > left) break;
+                left--;
+                double aCrit = calculateCritChance(attacker.hasSkill(Skill.CRITICAL_BOOST),
+                        calculateBaseCritChance(attacker, defender), attack.critChanceModifier);
+                double dCrit = calculateCritChance(defender.hasSkill(Skill.CRITICAL_BOOST),
+                        calculateBaseCritChance(defender, attacker), counter.critChanceModifier);
+                critSum += aCrit;
+                avoidSum += avoidChance(attack, aCrit);
+                swings++;
+                int newWildFangProcs = wildFangProcs;
+                for (int j = 0; j < enemies.size(); j++) {
+                    int rawDealt = hit(attacker, enemies.get(j), attack, aCrit, rng);
+                    if (j != 0) rawDealt /= 2;
+
+                    int rawTaken = j == 0 ? hit(enemies.get(j), attacker, counter, dCrit, rng) : 0;
+                    int dealt = rawDealt < rawTaken * defDragonScale ? 0 : rawDealt;
+                    int taken = rawTaken < rawDealt * atkDragonScale ? 0 : rawTaken;
+                    enemies.get(j).getCombatStats().setHp(enemies.get(j).getCombatStats().getHp() - dealt);
+                    if (enemies.get(j).getCombatStats().getHp() <= 0) {
+                        enemies.get(j).getCombatStats().setHp(enemies.get(j).maxHp);
+                        kills++;
+                        if (newWildFangProcs < 6) {
+                            newWildFangProcs++;
+                        }
+                    }
+                    attacker.getCombatStats().setHp(attacker.getCombatStats().getHp() - taken);
+                    dealtSum += dealt;
+                    takenSum += taken;
+                    if (attacker.getCombatStats().getHp() <= 0) {
+                        dead = true;
+                        break;
+                    }
+                    if(j==0 || attacker.hasSkill(Skill.MULTI_AILMENT))
+                        vamp(dealt, attacker, enemies.get(j));
+                    vamp(taken, enemies.get(j), attacker);
+                }
+                if (dead) break;
+                for(int j = wildFangProcs; j < newWildFangProcs; j++) {
+                    attacker.getCombatStats().ex(attacker.getSkill(Skill.WILD_FANG) / 100.0);
+                }
+                wildFangProcs=newWildFangProcs;
+            }
+            if (dead) break;
+            attacker.getCombatStats().ex(attacker.getSkill(Skill.EVOLVE) / 100.0);
+            for(Combatant enemy : enemies) {
+                enemy.getCombatStats().ex(enemy.getSkill(Skill.EVOLVE) / 100.0);
+            }
+        }
+        return new Trial(dealtSum, takenSum, critSum, avoidSum, swings, kills, dead);
+    }
+
+    public static SimResult simulate(Unit attackerUnit, Unit defenderUnit, TimeOfDay timeOfDay,
+                                     MoonCycle moonCycle, int turns, int trials, long seed) {
         Combatant attacker = new Combatant(attackerUnit, true);
         Combatant defender = new Combatant(defenderUnit, false);
         if (attacker.hasSkill(Skill.DEFENSE_ONLY) && !isRanged(attacker, defender) && !isTaunted(attacker, defender))
-            return DamageResult.ZERO;
+            return new SimResult(trials, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100);
+
+        // deterministic setup, done once
         buildStats(attacker, defender, timeOfDay, moonCycle);
         buildStats(defender, attacker, timeOfDay, moonCycle);
         Strike attack = buildAttackProfile(attacker, defender);
         Strike counter = buildCounterProfile(defender, attacker);
-        double totalHits = 1
-                + attacker.getSkill(Skill.ADDED_ATTACK) / 100.0
+        double totalHits = 1 + attacker.getSkill(Skill.ADDED_ATTACK) / 100.0
                 + Math.max(0, attacker.getSkill(Skill.LEGION_ATTACK) - 1);
-        double atkDragonScale = dragonScaleFactor(attacker, defender);
-        double defDragonScale = dragonScaleFactor(defender, attacker);
-        int wildFangProcs = 0;
-        double avgDmg = 0;
-        double avgDmgTaken = 0;
-        for (int i = 0; i < numberOfTurns; i++) {
-            for (double left = totalHits; left > 1e-9; left--) {
-                double weight = Math.min(1.0, left);
-                double rawDealt = hit(attacker, defender, attack) * weight;
-                double rawTaken = hit(defender, attacker, counter) * weight;
-                double dealt = rawDealt < rawTaken * defDragonScale ? 0 : rawDealt * attack.hitChance();
-                double taken = rawTaken < rawDealt * atkDragonScale ? 0 : rawTaken * counter.hitChance();
-                defender.getCombatStats().setHp((int) (defender.getCombatStats().getHp() - dealt));
-                if (defender.getCombatStats().getHp() <= 0) {
-                    defender.getCombatStats().setHp(defender.maxHp);
-                    if (wildFangProcs < 6) {
-                        attacker.getCombatStats().ex(attacker.getSkill(Skill.WILD_FANG) / 100.0);
-                        wildFangProcs++;
-                    }
-                }
-                attacker.getCombatStats().setHp((int) (attacker.getCombatStats().getHp() - taken));
-                vamp(dealt, attacker, defender);
-                vamp(taken, defender, attacker);
-                avgDmg += dealt;
-                avgDmgTaken += taken;
-            }
-            attacker.getCombatStats().ex(attacker.getSkill(Skill.EVOLVE) / 100.0);
-            defender.getCombatStats().ex(defender.getSkill(Skill.EVOLVE) / 100.0);
+        double atkDS = dragonScaleFactor(attacker, defender);
+        double defDS = dragonScaleFactor(defender, attacker);
+        Snapshot a0 = Snapshot.of(attacker), d0 = Snapshot.of(defender);
+        List<Combatant> pool = createTargetPool(defender);
+        RandomGenerator rng = new java.util.SplittableRandom(seed);
+        double[] dealt = new double[trials];
+        double taken = 0, crit = 0, avoid = 0, kills = 0;
+        long swings = 0;
+        int deaths = 0;
 
+        for (int t = 0; t < trials; t++) {
+            Trial r = runTrial(attacker, pool, a0, d0, attack, counter, totalHits,
+                    atkDS, defDS, turns, rng);
+            dealt[t] = r.dealt();
+            taken += r.taken();
+            kills += r.kills();
+            crit += r.critSum();
+            avoid += r.avoidSum();
+            swings += r.swings();
+            if (r.attackerDied()) deaths++;
         }
 
-        return new DamageResult(attack.hitChance() * 100.0, 0, avgDmg, avgDmgTaken);
+        double mean = java.util.Arrays.stream(dealt).average().orElse(0);
+        double var = trials > 1
+                ? java.util.Arrays.stream(dealt).map(x -> (x - mean) * (x - mean)).sum() / (trials - 1) : 0;
+        java.util.Arrays.sort(dealt);
+
+        return new SimResult(trials, mean, Math.sqrt(var),
+                pct(dealt, 0.05), pct(dealt, 0.50), pct(dealt, 0.95),
+                taken / trials, deaths / (double) trials, kills / trials,
+                swings == 0 ? 0 : crit / swings * 100.0,
+                swings == 0 ? 0 : avoid / swings * 100.0);
     }
 
-    private record Strike(double defNonCritModifier, double defCritModifier, double critChanceModifier, double critMul,
-                          double totalMul, double hitChance) {
+    private static double pct(double[] sorted, double p) {
+        if (sorted.length == 0) return 0;
+        return sorted[Math.min(sorted.length - 1, (int) (p * sorted.length))];
+    }
+
+    private record Strike(double tiny, double evadeChance, double parryChance, double blockChance,
+                          double critChanceModifier, double defNonCritModifier, double defCritModifier,
+                          double nonCritMul, double critMul) {
+    }
+
+    private record Snapshot(UnitStats unitStats) {
+        static Snapshot of(Combatant c) {
+            return new Snapshot(c.getCombatStats().toUnitStats());
+        }
+
+        void restore(Combatant c) {
+            c.getCombatStats().set(unitStats);
+        }
+    }
+
+    private record Trial(double dealt, double taken, double critSum, double avoidSum,
+                         int swings, int kills, boolean attackerDied) {
+    }
+
+    public record SimResult(int trials, double meanDealt, double sdDealt,
+                            double p5Dealt, double medianDealt, double p95Dealt,
+                            double meanTaken, double attackerDeathRate, double meanKills,
+                            double avgCritPercent, double avgAvoidPercent) {
     }
 }
