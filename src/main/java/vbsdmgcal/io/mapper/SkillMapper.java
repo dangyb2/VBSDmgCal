@@ -66,7 +66,7 @@ public class SkillMapper {
             case "パリング" -> Skill.PARRY;
             case "イベイド" -> Skill.EVADE;
             case "ブロック" -> Skill.BLOCK;
-            case "至高の盾" -> Skill.DEFENSE_SPECIALIST;
+            case "至高の盾" -> Skill.DEFENSE_MASTER;
             case "遠隔無効" -> Skill.RANGED_NULL;
             case "竜鱗守護" -> Skill.DRAGON_SCALE;
             case "攻撃弱体" -> Skill.SAP_ATTACK;

@@ -172,7 +172,7 @@ public class Fight {
 
         return Math.clamp(defender.getSkill(Skill.BLOCK)
                         + defender.getSkill(Skill.DIMENSIONAL_BARRIER)
-                        + defender.getSkill(Skill.DEFENSE_SPECIALIST)
+                        + defender.getSkill(Skill.DEFENSE_MASTER)
                         - attacker.getSkill(Skill.RAMPAGE_ATTACK),
                 0, Skill.BLOCK.cap) / 100.0;
     }
@@ -181,7 +181,7 @@ public class Fight {
         if (attacker.getSkill(Skill.DIMENSIONAL_SLASH) > 0) return 0;
         double parryChance = defender.getSkill(Skill.PARRY)
                 + defender.getSkill(Skill.DIMENSIONAL_SLASH)
-                + defender.getSkill(Skill.DEFENSE_SPECIALIST);
+                + defender.getSkill(Skill.DEFENSE_MASTER);
 
         parryChance -= attacker.getSkill(Skill.RAMPAGE_ATTACK);
         parryChance -= multiAttackAvoidancePenalty(attacker.getSkills());
@@ -193,7 +193,7 @@ public class Fight {
         if (!isRanged(attacker, defender))
             return 0;
         double evadeChance = defender.getSkill(Skill.EVADE)
-                + defender.getSkill(Skill.DEFENSE_SPECIALIST)
+                + defender.getSkill(Skill.DEFENSE_MASTER)
                 + defender.getSkill(Skill.DIMENSIONAL_BARRIER);
         evadeChance -= attacker.getSkill(Skill.FLANK_ATTACK);
         evadeChance -= attacker.getSkill(Skill.RAMPAGE_ATTACK);
