@@ -3,7 +3,7 @@ package vbsdmgcal.controller;
 import javafx.fxml.FXML;
 import javafx.scene.layout.FlowPane;
 import javafx.stage.Stage;
-import vbsdmgcal.model.Race;
+import vbsdmgcal.model.trait.Race;
 import vbsdmgcal.ui.TraitToggle;
 import vbsdmgcal.model.unit.Unit;
 

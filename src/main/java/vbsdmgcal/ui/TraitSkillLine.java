@@ -1,6 +1,6 @@
 package vbsdmgcal.ui;
 
-import vbsdmgcal.model.Trait;
+import vbsdmgcal.model.trait.Trait;
 import vbsdmgcal.model.skill.TraitSkillType;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.SkillSource;

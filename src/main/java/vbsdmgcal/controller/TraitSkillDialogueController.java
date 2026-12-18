@@ -5,9 +5,9 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.fxml.FXML;
 import javafx.scene.layout.FlowPane;
 import javafx.stage.Stage;
-import vbsdmgcal.model.MoonCycle;
-import vbsdmgcal.model.Race;
-import vbsdmgcal.model.Trait;
+import vbsdmgcal.model.trait.MoonCycle;
+import vbsdmgcal.model.trait.Race;
+import vbsdmgcal.model.trait.Trait;
 import vbsdmgcal.ui.TraitToggle;
 import vbsdmgcal.ui.TraitSkillInput;
 
@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BiConsumer;
 
-import static vbsdmgcal.model.MoonCycle.VALID_FOR_SKILL;
+import static vbsdmgcal.model.trait.MoonCycle.VALID_FOR_SKILL;
 
 public class TraitSkillDialogueController {
     @FXML

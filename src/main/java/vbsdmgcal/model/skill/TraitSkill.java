@@ -1,7 +1,7 @@
 package vbsdmgcal.model.skill;
 
 import org.jetbrains.annotations.NotNull;
-import vbsdmgcal.model.Trait;
+import vbsdmgcal.model.trait.Trait;
 
 import java.util.Comparator;
 import java.util.Objects;

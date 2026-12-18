@@ -2,10 +2,10 @@ package vbsdmgcal.combat;
 
 
 import org.jetbrains.annotations.NotNull;
-import vbsdmgcal.model.MoonCycle;
-import vbsdmgcal.model.Race;
+import vbsdmgcal.model.trait.MoonCycle;
+import vbsdmgcal.model.trait.Race;
 import vbsdmgcal.model.TimeOfDay;
-import vbsdmgcal.model.Trait;
+import vbsdmgcal.model.trait.Trait;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.SkillLoadOut;
 import vbsdmgcal.model.stats.UnitStats;
@@ -165,15 +165,15 @@ public class Fight {
         return Math.clamp(baseCritChance + critChanceModifier, 5, cap) / 100.0;
     }
 
-    private static double calculateBlockChance(Combatant self, Combatant opponent) {
+    private static double calculateBlockChance(Combatant attacker, Combatant defender) {
 
-        if (opponent.hasSkill(Skill.FOCUSED_ATTACK))
+        if (attacker.hasSkill(Skill.FOCUSED_ATTACK))
             return 0;
 
-        return Math.clamp(self.getSkill(Skill.BLOCK)
-                        + self.getSkill(Skill.DIMENSIONAL_BARRIER)
-                        + self.getSkill(Skill.DEFENSE_SPECIALIST)
-                        - opponent.getSkill(Skill.RAMPAGE_ATTACK),
+        return Math.clamp(defender.getSkill(Skill.BLOCK)
+                        + defender.getSkill(Skill.DIMENSIONAL_BARRIER)
+                        + defender.getSkill(Skill.DEFENSE_SPECIALIST)
+                        - attacker.getSkill(Skill.RAMPAGE_ATTACK),
                 0, Skill.BLOCK.cap) / 100.0;
     }
 

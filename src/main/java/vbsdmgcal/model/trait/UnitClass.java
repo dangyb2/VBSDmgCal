@@ -1,4 +1,4 @@
-package vbsdmgcal.model;
+package vbsdmgcal.model.trait;
 
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.util.EnumToString;
@@ -46,7 +46,7 @@ public enum UnitClass {
     public static UnitClass fromId(int id) {
         UnitClass cycle = BY_ID.get(id);
         if (cycle == null) {
-            throw new IllegalArgumentException("Unknown MoonCycle id: " + id);
+            throw new IllegalArgumentException("Unknown Unit Class id: " + id);
         }
         return cycle;
     }

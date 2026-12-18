@@ -8,36 +8,15 @@
 <VBox xmlns:fx="http://javafx.com/fxml"
       fx:controller="vbsdmgcal.controller.DmgCalController"
       stylesheets="@../css/style.css">
-    <VBox alignment="CENTER" styleClass="bottom-bar">
-        <MenuBar>
-            <Menu text="File">
-                <MenuItem fx:id="saveMenuItem" text="Save" onAction="#onSaveButtonClick"/>
-                <MenuItem fx:id="saveAsMenuItem" text="Save AS" onAction="#onSaveAsButtonClick"/>
-                <MenuItem fx:id="saveAllMenuItem" text="Save All" onAction="#onSaveAllButtonClick"/>
-                <MenuItem text="Load" onAction="#onLoadButtonClick"/>
-                <MenuItem text="Load Folder" onAction="#onLoadFolderClick"/>
-            </Menu>
-        </MenuBar>
-        <HBox alignment="CENTER" spacing="7">
-            <VBox alignment="BASELINE_CENTER" spacing="7">
-                <Label text="Number of Turns">
-                </Label>
-                <HBox spacing="7" alignment="CENTER">
-                    <Spinner fx:id="numberOfTurnsSpinner" prefWidth="80"/>
-                </HBox>
-            </VBox>
-            <VBox alignment="BASELINE_CENTER" spacing="7">
-                <Label text="Time">
-                </Label>
-                <HBox spacing="7" alignment="CENTER">
-                    <Button fx:id="timeOfDayBtn" styleClass=" icon-slot" prefWidth="22" minWidth="22" prefHeight="20" minHeight="20"/>
-                    <ComboBox fx:id="moonCombo" prefWidth="25" minWidth="25"/>
-                </HBox>
-            </VBox>
-        </HBox>
-
-    </VBox>
-
+    <MenuBar>
+        <Menu text="File">
+            <MenuItem fx:id="saveMenuItem" text="Save Selected" onAction="#onSaveButtonClick"/>
+            <MenuItem fx:id="saveAsMenuItem" text="Save Selected As..." onAction="#onSaveAsButtonClick"/>
+            <MenuItem fx:id="saveAllMenuItem" text="Save All" onAction="#onSaveAllButtonClick"/>
+            <MenuItem text="Load Files..." onAction="#onLoadButtonClick"/>
+            <MenuItem text="Load Folder..." onAction="#onLoadFolderClick"/>
+        </Menu>
+    </MenuBar>
     <!-- Main panels -->
     <HBox spacing="12" VBox.vgrow="ALWAYS">
         <padding>
@@ -98,9 +77,29 @@
             </HBox>
         </VBox>
     </HBox>
-    <VBox alignment="CENTER" styleClass="bottom-bar">
+    <HBox alignment="CENTER" styleClass="bottom-bar">
+        <VBox alignment="CENTER" styleClass="bottom-bar">
+            <HBox alignment="CENTER" spacing="7">
+                <VBox alignment="BASELINE_CENTER" spacing="7">
+                    <Label text="Time">
+                    </Label>
+                    <HBox spacing="7" alignment="CENTER">
+                        <Button fx:id="timeOfDayBtn" styleClass=" icon-slot" prefWidth="22" minWidth="22" prefHeight="20" minHeight="20"/>
+                        <ComboBox fx:id="moonCombo" prefWidth="25" minWidth="25"/>
+                    </HBox>
+                </VBox>
+                <VBox alignment="BASELINE_CENTER" spacing="7">
+                    <Label text="Number of Turns">
+                    </Label>
+                    <HBox spacing="7" alignment="CENTER">
+                        <Spinner fx:id="numberOfTurnsSpinner" prefWidth="80"/>
+                    </HBox>
+                </VBox>
+            </HBox>
+
+        </VBox>
         <Button fx:id="calB" text="Calculate" prefWidth="200" prefHeight="50" styleClass="primary, calculate"
                 onAction="#onCalculateButtonClick"/>
-    </VBox>
+    </HBox>
 
 </VBox>

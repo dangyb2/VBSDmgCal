@@ -4,7 +4,7 @@ import java.util.*;
 import java.util.function.Predicate;
 
 import org.jetbrains.annotations.NotNull;
-import vbsdmgcal.model.Trait;
+import vbsdmgcal.model.trait.Trait;
 
 public final class SkillLoadOut {
     @NotNull

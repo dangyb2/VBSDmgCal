@@ -1,7 +1,5 @@
-package vbsdmgcal.model;
+package vbsdmgcal.model.trait;
 
-
-import vbsdmgcal.model.skill.TraitSkill;
 
 import java.util.Comparator;
 

@@ -9,18 +9,11 @@ public class MutableUnitStats {
     private int hp, atk, def, spd;
 
     public MutableUnitStats() {
-        hp = 1;
-        atk = 1;
-        def = 1;
-        spd = 1;
-    }
+        this(1, 1, 1, 1);}
 
     public MutableUnitStats(@NotNull UnitStats unitStats) {
         Objects.requireNonNull(unitStats);
-        setHp(unitStats.hp());
-        setAtk(unitStats.atk());
-        setDef(unitStats.def());
-        setSpd(unitStats.spd());
+        set(unitStats);
     }
 
     public MutableUnitStats(int hp, int atk, int def, int spd) {
@@ -96,7 +89,7 @@ public class MutableUnitStats {
         this.spd = Math.clamp(spd, UnitStats.MIN_STATS, UnitStats.MAX_STATS);
     }
 
-    public void set(UnitStats stats) {
+    public void set(@NotNull UnitStats stats) {
         Objects.requireNonNull(stats);
         setHp(stats.hp());
         setAtk(stats.atk());

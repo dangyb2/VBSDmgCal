@@ -1,8 +1,8 @@
 package vbsdmgcal.io.dto;
 
-import vbsdmgcal.model.MoonCycle;
-import vbsdmgcal.model.UnitClass;
-import vbsdmgcal.model.Race;
+import vbsdmgcal.model.trait.MoonCycle;
+import vbsdmgcal.model.trait.UnitClass;
+import vbsdmgcal.model.trait.Race;
 
 import java.util.List;
 import java.util.Map;

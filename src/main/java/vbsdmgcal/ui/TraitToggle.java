@@ -6,8 +6,8 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import org.jetbrains.annotations.NotNull;
-import vbsdmgcal.model.Race;
-import vbsdmgcal.model.Trait;
+import vbsdmgcal.model.trait.Race;
+import vbsdmgcal.model.trait.Trait;
 
 import java.util.ArrayList;
 import java.util.List;

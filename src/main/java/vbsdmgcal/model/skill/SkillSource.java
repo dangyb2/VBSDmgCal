@@ -1,7 +1,7 @@
 package vbsdmgcal.model.skill;
 
 public enum SkillSource {
-    BASE(8,false),
+    BASE(16,false),
     LEADER(2,true),
     EQUIPMENT(2,true),
     TITLE(2,false),

@@ -1,10 +1,10 @@
 package vbsdmgcal.combat;
 
 import org.jetbrains.annotations.NotNull;
-import vbsdmgcal.model.MoonCycle;
-import vbsdmgcal.model.Race;
-import vbsdmgcal.model.Trait;
-import vbsdmgcal.model.UnitClass;
+import vbsdmgcal.model.trait.MoonCycle;
+import vbsdmgcal.model.trait.Race;
+import vbsdmgcal.model.trait.Trait;
+import vbsdmgcal.model.trait.UnitClass;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.SkillLoadOut;
 import vbsdmgcal.model.stats.MutableUnitStats;

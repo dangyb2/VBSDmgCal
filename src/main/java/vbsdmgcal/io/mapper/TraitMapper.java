@@ -1,8 +1,8 @@
 package vbsdmgcal.io.mapper;
 
-import vbsdmgcal.model.MoonCycle;
-import vbsdmgcal.model.Race;
-import vbsdmgcal.model.Trait;
+import vbsdmgcal.model.trait.MoonCycle;
+import vbsdmgcal.model.trait.Race;
+import vbsdmgcal.model.trait.Trait;
 
 public class TraitMapper {
     public static Trait getTraitFromChar(char c) {

@@ -14,7 +14,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.combat.Fight;
-import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.util.DamagePotential;
 import vbsdmgcal.util.DamageResult;

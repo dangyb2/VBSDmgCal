@@ -1,4 +1,4 @@
-package vbsdmgcal.model;
+package vbsdmgcal.model.trait;
 
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.util.EnumToString;

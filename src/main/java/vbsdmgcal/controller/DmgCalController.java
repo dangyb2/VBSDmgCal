@@ -1,6 +1,7 @@
 package vbsdmgcal.controller;
 
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -22,7 +23,7 @@ import javafx.stage.Stage;
 import javafx.util.converter.IntegerStringConverter;
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.app.DmgCalApplication;
-import vbsdmgcal.model.MoonCycle;
+import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.controller.unitdialouge.UnitDialogueController;
 import vbsdmgcal.io.FileManager;
@@ -39,9 +40,11 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class DmgCalController {
@@ -71,28 +74,36 @@ public class DmgCalController {
     private static final Map<String, Image> ICON_CACHE = new ConcurrentHashMap<>();
     private final File defaultDir = new File(System.getProperty("user.dir"));
     private Catalog catalog;
-    private Unit selectedUnit() {
-        Unit u = defenderView.getSelectionModel().getSelectedItem();
-        return u != null ? u : attackerView.getSelectionModel().getSelectedItem();
+    /** Snapshot of the selected units. Only one of the two lists can have a selection at a time. */
+    private List<Unit> selectedUnits() {
+        List<Unit> defenders = defenderView.getSelectionModel().getSelectedItems();
+        return List.copyOf(defenders.isEmpty()
+                ? attackerView.getSelectionModel().getSelectedItems()
+                : defenders);
     }
 
     private void showNoUnit() {
-        DmgCalApplication.showAlert("No unit selected", "Please select a unit to save.");
+        DmgCalApplication.showAlert("No unit selected", "Please select one or more units to save.");
     }
 
     public void initialize() {
         attackerView.setItems(attackerList);
         defenderView.setItems(defenderList);
+        // Ctrl/Shift-click to select several units (for Save, Duplicate, Remove).
+        attackerView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        defenderView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         // --- BINDINGS FOR ATTACKER BUTTONS ---
-        BooleanBinding noAttackerSelected = attackerView.getSelectionModel().selectedItemProperty().isNull();
+        BooleanBinding noAttackerSelected = Bindings.isEmpty(attackerView.getSelectionModel().getSelectedItems());
+        BooleanBinding notOneAttackerSelected = Bindings.size(attackerView.getSelectionModel().getSelectedItems()).isNotEqualTo(1);
         dupAttackerB.disableProperty().bind(noAttackerSelected);
-        editAttackerB.disableProperty().bind(noAttackerSelected);
+        editAttackerB.disableProperty().bind(notOneAttackerSelected);   // editing is one unit at a time
         removeAttackerB.disableProperty().bind(noAttackerSelected);
 
         // --- BINDINGS FOR DEFENDER BUTTONS ---
-        BooleanBinding noDefenderSelected = defenderView.getSelectionModel().selectedItemProperty().isNull();
+        BooleanBinding noDefenderSelected = Bindings.isEmpty(defenderView.getSelectionModel().getSelectedItems());
+        BooleanBinding notOneDefenderSelected = Bindings.size(defenderView.getSelectionModel().getSelectedItems()).isNotEqualTo(1);
         dupDefenderB.disableProperty().bind(noDefenderSelected);
-        editDefenderB.disableProperty().bind(noDefenderSelected);
+        editDefenderB.disableProperty().bind(notOneDefenderSelected);
         removeDefenderB.disableProperty().bind(noDefenderSelected);
         calB.disableProperty().bind(
                 new BooleanBinding() {
@@ -163,8 +174,8 @@ public class DmgCalController {
         setupTimeOfDayButton();
         Platform.runLater(() -> {
             Stage stage = (Stage) attackerView.getScene().getWindow();
-            stage.setWidth(1280);
-            stage.setHeight(720);
+            stage.setWidth(1366);
+            stage.setHeight(768);
             stage.centerOnScreen();
         });
     }
@@ -288,20 +299,19 @@ public class DmgCalController {
 
     @FXML
     private void onEditAttackerClick() {
-        showDialog(attackerView.getSelectionModel().getSelectedItem(), true);
+        List<Unit> selected = attackerView.getSelectionModel().getSelectedItems();
+        if (selected.size() == 1) showDialog(selected.getFirst(), true);
     }
 
     @FXML
     private void onDuplicateAttackerClick() {
-        Unit selected = attackerView.getSelectionModel().getSelectedItem();
-        if (selected != null) {
-            attackerList.add(selected.copy());
-        }
+        for (Unit u : List.copyOf(attackerView.getSelectionModel().getSelectedItems()))
+            attackerList.add(u.copy());
     }
 
     @FXML
     private void onRemoveAttackerClick() {
-        attackerView.getItems().remove(attackerView.getSelectionModel().getSelectedItem());
+        attackerList.removeAll(List.copyOf(attackerView.getSelectionModel().getSelectedItems()));
     }
 
     // ─── DEFENDER ACTIONS ────────────────────────────────────────────────────
@@ -312,20 +322,19 @@ public class DmgCalController {
 
     @FXML
     private void onEditDefenderClick() {
-        showDialog(defenderView.getSelectionModel().getSelectedItem(), false);
+        List<Unit> selected = defenderView.getSelectionModel().getSelectedItems();
+        if (selected.size() == 1) showDialog(selected.getFirst(), false);
     }
 
     @FXML
     private void onDuplicateDefenderClick() {
-        Unit selected = defenderView.getSelectionModel().getSelectedItem();
-        if (selected != null) {
-            defenderList.add(selected.copy());
-        }
+        for (Unit u : List.copyOf(defenderView.getSelectionModel().getSelectedItems()))
+            defenderList.add(u.copy());
     }
 
     @FXML
     private void onRemoveDefenderClick() {
-        defenderView.getItems().remove(defenderView.getSelectionModel().getSelectedItem());
+        defenderList.removeAll(List.copyOf(defenderView.getSelectionModel().getSelectedItems()));
     }
 
     // ─── SHARED ACTIONS ─────────────────────────────────────────────────────
@@ -353,23 +362,35 @@ public class DmgCalController {
         }
     }
 
+    /** Saves every selected unit into the default Attackers/Defenders folder. */
     public void onSaveButtonClick() {
-        Unit unit = selectedUnit();
-        if (unit == null) {
+        List<Unit> units = selectedUnits();
+        if (units.isEmpty()) {
             showNoUnit();
             return;
         }
         UnitRole role = selectedRole();
-        saveUnitTo(unit, Path.of(role.dir, fileSafe(unit.getName()) + role.ext));
+        saveUnitsToDir(units, role, defaultDir.toPath().resolve(role.dir));
     }
 
+    /** One unit: pick a file name. Several units: pick a folder, files are named after the units. */
     public void onSaveAsButtonClick() {
-        Unit unit = selectedUnit();
-        if (unit == null) {
+        List<Unit> units = selectedUnits();
+        if (units.isEmpty()) {
             showNoUnit();
             return;
         }
         UnitRole role = selectedRole();
+
+        if (units.size() > 1) {
+            DirectoryChooser dc = new DirectoryChooser();
+            dc.setTitle("Save " + units.size() + " Units To Folder");
+            if (defaultDir.exists()) dc.setInitialDirectory(defaultDir);
+            File dir = dc.showDialog(getStage());
+            if (dir != null) saveUnitsToDir(units, role, dir.toPath());
+            return;
+        }
+        Unit unit = units.getFirst();
 
         FileChooser fc = new FileChooser();
         fc.setTitle("Save Unit As");
@@ -384,8 +405,30 @@ public class DmgCalController {
     }
 
     private UnitRole selectedRole() {
-        return defenderView.getSelectionModel().getSelectedItem() != null
-                ? UnitRole.DEFENDER : UnitRole.ATTACKER;
+        return defenderView.getSelectionModel().getSelectedItems().isEmpty()
+                ? UnitRole.ATTACKER : UnitRole.DEFENDER;
+    }
+
+    private void saveUnitsToDir(List<Unit> units, UnitRole role, Path dir) {
+        Set<Path> used = new HashSet<>();
+        List<String> failed = new ArrayList<>();
+        for (Unit u : units) {
+            Path p = uniquePath(dir, fileSafe(u.getName()), role.ext, used);
+            try {
+                FileManager.saveUnit(u, p, catalog);
+            } catch (IOException | RuntimeException e) {
+                failed.add(u.getName() + ": " + e);
+            }
+        }
+        if (!failed.isEmpty()) DmgCalApplication.showAlert("Some units failed to save", String.join("\n", failed));
+    }
+
+    /** Units can share a name; "Goblin", "Goblin_2", ... so they don't overwrite each other in one batch. */
+    private static Path uniquePath(Path dir, String base, String ext, Set<Path> used) {
+        Path p = dir.resolve(base + ext);
+        for (int n = 2; !used.add(p); n++)
+            p = dir.resolve(base + "_" + n + ext);
+        return p;
     }
 
     public void onSaveAllButtonClick() {
@@ -429,7 +472,7 @@ public class DmgCalController {
     @FXML
     public void onLoadButtonClick() {
         FileChooser fc = new FileChooser();
-        fc.setTitle("Select a unit file to load");
+        fc.setTitle("Select unit files to load");
         FileChooser.ExtensionFilter all = new FileChooser.ExtensionFilter(
                 "Unit files (*.attacker, *.defender)", "*.attacker", "*.defender");
         fc.getExtensionFilters().addAll(all,
@@ -438,10 +481,10 @@ public class DmgCalController {
         fc.setSelectedExtensionFilter(all);
         if (defaultDir.exists()) fc.setInitialDirectory(defaultDir);
 
-        File file = fc.showOpenDialog(getStage());
-        if (file == null) return;
-        LoadReport report = new LoadReport();
-        loadUnitFromFile(file, report);
+        List<File> files = fc.showOpenMultipleDialog(getStage());
+        if (files == null || files.isEmpty()) return;
+        LoadReport report = new LoadReport();           // one report for the whole selection
+        for (File f : files) loadUnitFromFile(f, report);
         showReport(report);
     }
 
