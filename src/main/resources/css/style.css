@@ -122,10 +122,10 @@
     -fx-font-size: 10px;
     -fx-font-weight: bold;
 }
-.stat-hp  { -fx-text-fill: #27ae60; }
-.stat-atk { -fx-text-fill: #de1c0b; }
-.stat-def { -fx-text-fill: #d1731f; }
-.stat-spd { -fx-text-fill: #0fbf9d; }
+.stat-hp  { -fx-text-fill: #00ff6c; }
+.stat-atk { -fx-text-fill: #ff0000; }
+.stat-def { -fx-text-fill: #ff8200; }
+.stat-spd { -fx-text-fill: #00fda9; }
 
 .bottom-bar {
     -fx-padding: 10 12 10 12;
