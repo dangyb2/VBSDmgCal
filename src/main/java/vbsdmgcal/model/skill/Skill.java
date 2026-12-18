@@ -119,6 +119,6 @@ public enum Skill {
     public static final Set<Skill> DEFENDER_MUL_SKILLS = Collections.unmodifiableSet(
             EnumSet.of(NULL_DEVOUR, HEART_PIERCE, GIANT_SLAY)
     );
-    public static final Set<Skill> FATE_SKILLS = Collections.unmodifiableSet(EnumSet.of(CRITICAL_BOOST, ADDED_ATTACK, NULL_DEVOUR, RAMPAGE_ATTACK, CRITICAL_RESIST, PARRY, EVADE, BLOCK, DEFENSE_MASTER));
+    public static final Set<Skill> FATE_SKILLS = Collections.unmodifiableSet(EnumSet.of(CRITICAL_BOOST, ADDED_ATTACK, NULL_DEVOUR, RAMPAGE_ATTACK, CRITICAL_RESIST, PARRY, EVADE, BLOCK, DEFENSE_MASTER, INTANGIBLE_BODY));
 
 }
