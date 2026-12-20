@@ -63,6 +63,8 @@ public class UnitDialogueController {
     @FXML
     private ToggleButton leaderToggle;
     @FXML
+    private Button saveAsCopyBtn;
+    @FXML
     private ComboBox<UnitClass> unitClassCombo;
     @FXML
     private ComboBox<MoonCycle> moon1Combo, moon2Combo;
@@ -207,9 +209,10 @@ public class UnitDialogueController {
 
         populateFrom(newUnit, dmgCalController);
     }
-    // ── populate ─────────────────────────────────────────────────────────────
 
-    public void open(Unit oldUnit, Unit newUnit, DmgCalController controller) {
+    public void open(Unit oldUnit, Unit newUnit, DmgCalController controller, boolean editingExisting) {
+        saveAsCopyBtn.setVisible(editingExisting);
+        saveAsCopyBtn.setManaged(editingExisting);
         this.oldUnit = oldUnit;
         this.newUnit = newUnit;
         this.dmgCalController = controller;
@@ -282,15 +285,31 @@ public class UnitDialogueController {
 
     @FXML
     private void onOkClicked() {
+        if (!commitEdits()) return;
+        dmgCalController.unitUpdated(oldUnit, newUnit, isAttacker);
+        closeDialog();
+    }
+
+    /** Keeps the original unit and adds the edited one beside it. */
+    @FXML
+    private void onSaveAsCopyClicked() {
+        if (!commitEdits()) return;
+        if (newUnit.getName().equals(oldUnit.getName()))
+            newUnit.setName(newUnit.getName() + " (copy)");
+        dmgCalController.unitAddedAsCopy(newUnit, isAttacker);
+        closeDialog();
+    }
+
+    /** Writes the form into {@code newUnit}; false (after telling the user) if it is invalid. */
+    private boolean commitEdits() {
         statsSection.commitAll();                     // in case a field still has focus
         if (nameField.getText().isEmpty()) {
             DmgCalApplication.showAlert("Invalid Input", "Name must not be empty.");
-            return;
+            return false;
         }
         newUnit.setName(nameField.getText());
         skillSection.commit();
-        dmgCalController.unitUpdated(oldUnit, newUnit, isAttacker);
-        closeDialog();
+        return true;
     }
 
     @FXML

@@ -12,3 +12,4 @@ out/
 runtime/
 Attackers/
 Defenders/
+/build.ps1

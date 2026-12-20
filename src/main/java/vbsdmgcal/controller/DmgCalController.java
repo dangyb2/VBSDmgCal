@@ -93,18 +93,8 @@ public class DmgCalController {
         attackerView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         defenderView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         // --- BINDINGS FOR ATTACKER BUTTONS ---
-        BooleanBinding noAttackerSelected = Bindings.isEmpty(attackerView.getSelectionModel().getSelectedItems());
-        BooleanBinding notOneAttackerSelected = Bindings.size(attackerView.getSelectionModel().getSelectedItems()).isNotEqualTo(1);
-        dupAttackerB.disableProperty().bind(noAttackerSelected);
-        editAttackerB.disableProperty().bind(notOneAttackerSelected);   // editing is one unit at a time
-        removeAttackerB.disableProperty().bind(noAttackerSelected);
-
-        // --- BINDINGS FOR DEFENDER BUTTONS ---
-        BooleanBinding noDefenderSelected = Bindings.isEmpty(defenderView.getSelectionModel().getSelectedItems());
-        BooleanBinding notOneDefenderSelected = Bindings.size(defenderView.getSelectionModel().getSelectedItems()).isNotEqualTo(1);
-        dupDefenderB.disableProperty().bind(noDefenderSelected);
-        editDefenderB.disableProperty().bind(notOneDefenderSelected);
-        removeDefenderB.disableProperty().bind(noDefenderSelected);
+        BooleanBinding noAttackerSelected = bindPanelButtons(attackerView, dupAttackerB, editAttackerB, removeAttackerB);
+        BooleanBinding noDefenderSelected = bindPanelButtons(defenderView, dupDefenderB, editDefenderB, removeDefenderB);
         calB.disableProperty().bind(
                 new BooleanBinding() {
                     {
@@ -291,50 +281,47 @@ public class DmgCalController {
         return l;
     }
 
-    // ─── ATTACKER ACTIONS ───────────────────────────────────────────────────
-    @FXML
-    private void onAddAttackerClick() {
-        showDialog(true);
+    // ─── ATTACKER / DEFENDER ACTIONS ─────────────────────────────────────────
+    @FXML private void onAddAttackerClick()       { showDialog(true); }
+    @FXML private void onEditAttackerClick()      { editSelected(true); }
+    @FXML private void onDuplicateAttackerClick() { duplicateSelected(true); }
+    @FXML private void onRemoveAttackerClick()    { removeSelected(true); }
+
+    @FXML private void onAddDefenderClick()       { showDialog(false); }
+    @FXML private void onEditDefenderClick()      { editSelected(false); }
+    @FXML private void onDuplicateDefenderClick() { duplicateSelected(false); }
+    @FXML private void onRemoveDefenderClick()    { removeSelected(false); }
+
+    private ListView<Unit> viewFor(boolean isAttacker) {
+        return isAttacker ? attackerView : defenderView;
     }
 
-    @FXML
-    private void onEditAttackerClick() {
-        List<Unit> selected = attackerView.getSelectionModel().getSelectedItems();
-        if (selected.size() == 1) showDialog(selected.getFirst(), true);
+    private ObservableList<Unit> listFor(boolean isAttacker) {
+        return isAttacker ? attackerList : defenderList;
     }
 
-    @FXML
-    private void onDuplicateAttackerClick() {
-        for (Unit u : List.copyOf(attackerView.getSelectionModel().getSelectedItems()))
-            attackerList.add(u.copy());
+    /** Enables the panel's buttons from its selection; returns the "nothing selected" binding. */
+    private static BooleanBinding bindPanelButtons(ListView<Unit> view, Button dup, Button edit, Button remove) {
+        ObservableList<Unit> selected = view.getSelectionModel().getSelectedItems();
+        BooleanBinding none = Bindings.isEmpty(selected);
+        dup.disableProperty().bind(none);
+        edit.disableProperty().bind(Bindings.size(selected).isNotEqualTo(1));   // editing is one unit at a time
+        remove.disableProperty().bind(none);
+        return none;
     }
 
-    @FXML
-    private void onRemoveAttackerClick() {
-        attackerList.removeAll(List.copyOf(attackerView.getSelectionModel().getSelectedItems()));
+    private void editSelected(boolean isAttacker) {
+        List<Unit> selected = viewFor(isAttacker).getSelectionModel().getSelectedItems();
+        if (selected.size() == 1) showDialog(selected.getFirst(), isAttacker);
     }
 
-    // ─── DEFENDER ACTIONS ────────────────────────────────────────────────────
-    @FXML
-    private void onAddDefenderClick() {
-        showDialog(false);
+    private void duplicateSelected(boolean isAttacker) {
+        for (Unit u : List.copyOf(viewFor(isAttacker).getSelectionModel().getSelectedItems()))
+            listFor(isAttacker).add(u.copy());
     }
 
-    @FXML
-    private void onEditDefenderClick() {
-        List<Unit> selected = defenderView.getSelectionModel().getSelectedItems();
-        if (selected.size() == 1) showDialog(selected.getFirst(), false);
-    }
-
-    @FXML
-    private void onDuplicateDefenderClick() {
-        for (Unit u : List.copyOf(defenderView.getSelectionModel().getSelectedItems()))
-            defenderList.add(u.copy());
-    }
-
-    @FXML
-    private void onRemoveDefenderClick() {
-        defenderList.removeAll(List.copyOf(defenderView.getSelectionModel().getSelectedItems()));
+    private void removeSelected(boolean isAttacker) {
+        listFor(isAttacker).removeAll(List.copyOf(viewFor(isAttacker).getSelectionModel().getSelectedItems()));
     }
 
     // ─── SHARED ACTIONS ─────────────────────────────────────────────────────
@@ -515,7 +502,8 @@ public class DmgCalController {
             Parent root = loader.load();
             UnitDialogueController udc = loader.getController();
             udc.setup(isAttacker);
-            udc.open(oldUnit, oldUnit.copy(), this);
+            udc.open(oldUnit, oldUnit.copy(), this, listFor(isAttacker).contains(oldUnit));
+
             Stage stage = DmgCalApplication.showDialog(root, oldUnit.getName());
             Image icon = new Image(Objects.requireNonNull(getClass().getResourceAsStream(isAttacker ? "/icons/attacker.png" : "/icons/defender.png")));
             stage.getIcons().add(icon);
@@ -548,7 +536,12 @@ public class DmgCalController {
         else list.add(newUnit);
         (isAttacker ? defenderView : attackerView).getSelectionModel().clearSelection();
     }
-
+    public void unitAddedAsCopy(Unit copy, boolean isAttacker) {
+        ObservableList<Unit> list = listFor(isAttacker);
+        list.add(copy);
+        (isAttacker ? defenderView : attackerView).getSelectionModel().clearSelection();
+        viewFor(isAttacker).getSelectionModel().clearAndSelect(list.size() - 1);
+    }
     public void setCatalog(@NotNull Catalog catalog) {
         this.catalog = Objects.requireNonNull(catalog);
     }

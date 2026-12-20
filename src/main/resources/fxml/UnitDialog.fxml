@@ -110,6 +110,7 @@
             </VBox>
         </ScrollPane>
         <HBox spacing="8" alignment="CENTER_RIGHT" styleClass="footer">
+            <Button fx:id="saveAsCopyBtn" text="Save as copy" onAction="#onSaveAsCopyClicked"/>
             <Button text="Cancel" onAction="#onCancelClicked"/>
             <Button text="OK" styleClass="primary" onAction="#onOkClicked"/>
         </HBox>
