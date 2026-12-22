@@ -35,6 +35,13 @@
                     </graphic>
                 </Label>
                 <Region HBox.hgrow="ALWAYS"/>
+                <VBox alignment="CENTER" spacing="7">
+                    <Label text="Heal %/turn"/>
+                    <HBox spacing="7" alignment="CENTER">
+                        <Spinner fx:id="attackerHealSpinner" prefWidth="80"/>
+                    </HBox>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
                 <Button text="+ Add" styleClass="small" onAction="#onAddAttackerClick"/>
             </HBox>
 
@@ -61,6 +68,13 @@
                         </ImageView>
                     </graphic>
                 </Label>
+                <Region HBox.hgrow="ALWAYS"/>
+                <VBox alignment="CENTER" spacing="7">
+                    <Label text="Heal %/turn"/>
+                    <HBox spacing="7" alignment="CENTER">
+                        <Spinner fx:id="defenderHealSpinner" prefWidth="80"/>
+                    </HBox>
+                </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button text="+ Add" styleClass="small" onAction="#onAddDefenderClick"/>
             </HBox>

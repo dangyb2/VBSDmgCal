@@ -41,7 +41,10 @@ public final class SkillLoadOut {
         Objects.requireNonNull(key, "Key cannot be null");
         checkValidLevel(level);
         Integer previous = map.get(key);
-        map.merge(key, level, Integer::sum);
+        if (key == Skill.REGRESSION_HEAL)
+            map.merge(key, level, Integer::max);
+        else
+            map.merge(key, level, Integer::sum);
         if (countsTowardMax && exceededMax()) {
             restoreEntry(map, key, previous);
             throw new IllegalArgumentException("Exceeded max skill slots (" + source.max + ")");
@@ -76,14 +79,13 @@ public final class SkillLoadOut {
         }
     }
 
-    // ---- normal skills ----
 
     public void putNormalSkill(@NotNull Skill skill, int level) {
-        putToMap(normalSkills, skill, level, true);
+            putToMap(normalSkills, skill, level, true);
     }
 
     public void setNormalSkill(@NotNull Skill skill, int level) {
-        setInMap(normalSkills, skill, level, true);
+            setInMap(normalSkills, skill, level, true);
     }
 
     public void putAssistSkill(AssistSkillInstance assistSkill) {
@@ -206,8 +208,9 @@ public final class SkillLoadOut {
         SkillLoadOut combined = new SkillLoadOut(SkillSource.TOTAL);
         for (SkillLoadOut lo : list) {
             if (lo == null) continue;
-            lo.normalSkills.forEach((k, v) -> combined.normalSkills.merge(k, v, Integer::sum));
-            lo.traitSkills.forEach((k, v) -> combined.traitSkills.merge(k, v, Integer::sum));
+            lo.normalSkills.forEach((k, v) -> combined.normalSkills.merge(
+                    k, v, k == Skill.REGRESSION_HEAL ? Integer::max : Integer::sum
+            ));            lo.traitSkills.forEach((k, v) -> combined.traitSkills.merge(k, v, Integer::sum));
         }
         return combined;
     }

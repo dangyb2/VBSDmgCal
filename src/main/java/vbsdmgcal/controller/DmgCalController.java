@@ -23,6 +23,7 @@ import javafx.stage.Stage;
 import javafx.util.converter.IntegerStringConverter;
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.app.DmgCalApplication;
+import vbsdmgcal.model.skill.AssistSkillInstance;
 import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.controller.unitdialouge.UnitDialogueController;
@@ -64,8 +65,7 @@ public class DmgCalController {
     private Button calB;
     @FXML
     private MenuItem saveMenuItem, saveAsMenuItem, saveAllMenuItem;
-    @FXML private Spinner<Integer> numberOfTurnsSpinner;
-
+    @FXML private Spinner<Integer> numberOfTurnsSpinner, attackerHealSpinner, defenderHealSpinner;
     @FXML
     private Button timeOfDayBtn;
     @FXML
@@ -85,7 +85,24 @@ public class DmgCalController {
     private void showNoUnit() {
         DmgCalApplication.showAlert("No unit selected", "Please select one or more units to save.");
     }
-
+    private static void setupIntSpinner(Spinner<Integer> spinner, int min, int max, int initial) {
+        spinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(min, max, initial));
+        spinner.setEditable(true);
+        spinner.getEditor().setTextFormatter(new TextFormatter<>(
+                new IntegerStringConverter(), initial,
+                c -> {
+                    String next = c.getControlNewText();
+                    if (next.isEmpty()) return c;                       // allow clearing mid-edit
+                    if (!next.matches("\\d{1,9}")) return null;         // digits only, no overflow
+                    int v = Math.clamp(Long.parseLong(next), min, max);
+                    String fixed = String.valueOf(v);
+                    if (fixed.equals(next)) return c;
+                    c.setRange(0, c.getControlText().length());         // replace the whole text
+                    c.setText(fixed);
+                    c.selectRange(fixed.length(), fixed.length());      // caret at the end
+                    return c;
+                }));
+    }
     public void initialize() {
         attackerView.setItems(attackerList);
         defenderView.setItems(defenderList);
@@ -143,8 +160,9 @@ public class DmgCalController {
         attackerView.setCellFactory(_ -> createUnitCell());
         defenderView.setCellFactory(_ -> createUnitCell());
         IconCombo.setup(moonCombo, MoonCycle.NONE, MoonCycle.values(), MoonCycle::getIconPath);
-        numberOfTurnsSpinner.setValueFactory(
-                new SpinnerValueFactory.IntegerSpinnerValueFactory(MIN_TURNS, MAX_TURNS, 1));
+        setupIntSpinner(numberOfTurnsSpinner, MIN_TURNS, MAX_TURNS, 1);
+        setupIntSpinner(attackerHealSpinner, 0, 100, 0);
+        setupIntSpinner(defenderHealSpinner, 0, 100, 0);
         numberOfTurnsSpinner.setEditable(true);
         numberOfTurnsSpinner.getEditor().setTextFormatter(new TextFormatter<>(
                 new IntegerStringConverter(), MIN_TURNS,
@@ -181,7 +199,6 @@ public class DmgCalController {
                     setGraphic(null);
                     return;
                 }
-
                 Label name = new Label(unit.getName());
                 name.getStyleClass().add("unit-name");
                 if (unit.isLeader())
@@ -192,12 +209,25 @@ public class DmgCalController {
                 for (Equipment equipment : unit.getEquips())
                     if (!equipment.isNone())
                         addSegment(loadout, equipment.name(), SkillSource.EQUIPMENT);
+                AssistSkillInstance assist = unit.getAssistSkill();
+                if (!assist.isNone())
+                    addAssistSegment(loadout, assist.getSkill() + " " + assist.getLevel());
                 VBox info = new VBox(3, name, getStatsBox(unit), loadout);
                 info.prefWidthProperty().bind(widthProperty().subtract(20));
                 setGraphic(info);
                 setText(null);
             }
         };
+    }
+    private static void addAssistSegment(TextFlow flow, String text) {
+        if (!flow.getChildren().isEmpty()) {
+            Text sep = new Text(" · ");
+            sep.getStyleClass().add("loadout-sep");
+            flow.getChildren().add(sep);
+        }
+        Text t = new Text(text);
+        t.getStyleClass().addAll("loadout-text", "source-assist");
+        flow.getChildren().add(t);
     }
     private void setupTimeOfDayButton() {
         ImageView iconView = new ImageView();
@@ -331,8 +361,9 @@ public class DmgCalController {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Table.fxml"));
             Parent root = loader.load();
             TableController tableController = loader.getController();
-            tableController.updateDamagePotential(attackerView.getItems(), defenderView.getItems(), timeOfDay,moonCombo.getValue(),numberOfTurnsSpinner.getValue());
-            Stage stage = new Stage();
+            tableController.updateDamagePotential(attackerView.getItems(), defenderView.getItems(), timeOfDay,
+                    moonCombo.getValue(), numberOfTurnsSpinner.getValue(),
+                    attackerHealSpinner.getValue(), defenderHealSpinner.getValue());            Stage stage = new Stage();
             stage.setTitle("Damage Potential Table");
             stage.setScene(new Scene(root));
             stage.showAndWait();

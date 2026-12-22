@@ -110,6 +110,7 @@
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
+.loadout-text.source-assist { -fx-fill:#f000f0 -source-assist; }
 .loadout-text.source-title     { -fx-fill: -source-title; }
 .loadout-text.source-equipment { -fx-fill: -source-equipment; }
 

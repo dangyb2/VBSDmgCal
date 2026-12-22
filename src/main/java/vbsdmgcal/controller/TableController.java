@@ -14,11 +14,11 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.combat.Fight;
-import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.TimeOfDay;
+import vbsdmgcal.model.trait.MoonCycle;
+import vbsdmgcal.model.unit.Unit;
 import vbsdmgcal.util.DamagePotential;
 import vbsdmgcal.util.DamageResult;
-import vbsdmgcal.model.unit.Unit;
 
 import java.util.List;
 import java.util.Locale;
@@ -88,26 +88,27 @@ public class TableController {
         damagePotentialView.setItems(sortedData);
     }
 
-    // ─── YOUR CALCULATION LOGIC ──────────────────────────────────────────────
 
-    public void updateDamagePotential(List<Unit> attackers, List<Unit> defenders, @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle, int numberOfTurns) {
+    public void updateDamagePotential(List<Unit> attackers, List<Unit> defenders, @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle, int numberOfTurns, int attackerHealPct, int defenderHealPct) {
         Objects.requireNonNull(timeOfDay);
         List<Unit> atk = attackers.stream().map(Unit::copy).toList();   // snapshot: the user may edit while this runs
         List<Unit> def = defenders.stream().map(Unit::copy).toList();
 
         Task<List<DamagePotential>> task = new Task<>() {
-            @Override protected List<DamagePotential> call() {
+            @Override
+            protected List<DamagePotential> call() {
                 return def.parallelStream()
                         .flatMap(d -> atk.stream().map(a -> {
-                            DamageResult r = Fight.dmgCal(a, d, timeOfDay, moonCycle, numberOfTurns);
+                            DamageResult r = Fight.dmgCal(a, d, timeOfDay, moonCycle, numberOfTurns,
+                                    attackerHealPct, defenderHealPct);
                             return new DamagePotential(a.getName(), d.getName(),
                                     r.hitChance(), r.critChance(), r.avgDmg(), r.avgDmgTaken());
                         }))
                         .toList();
             }
         };
-        task.setOnSucceeded(e -> masterData.setAll(task.getValue()));
-        task.setOnFailed(e -> { /* show an alert with task.getException() */ });
+        task.setOnSucceeded(_ -> masterData.setAll(task.getValue()));
+        task.setOnFailed(_ -> { /* show an alert with task.getException() */ });
         new Thread(task, "damage-calc").start();
     }
 
@@ -139,17 +140,21 @@ public class TableController {
         content.putString(clipboardString.toString());
         Clipboard.getSystemClipboard().setContent(content);
     }
+
     private static <T> void formatted(TableColumn<T, Double> col) {
         col.setCellFactory(_ -> new TableCell<>() {
             {
                 setAlignment(Pos.CENTER);
             }
-            @Override protected void updateItem(Double v, boolean empty) {
+
+            @Override
+            protected void updateItem(Double v, boolean empty) {
                 super.updateItem(v, empty);
                 setText(empty || v == null ? null : String.format("%.1f", v));
             }
         });
     }
+
     private static String fmt(double v) {
         return String.format(Locale.ROOT, "%.2f", v);
     }

@@ -85,7 +85,11 @@ public enum Skill {
     SUN_WORSHIP,
     MENTAL_BLOCK(1),
     BRAVEHEART(1),
-    TAUNT(1);
+    TAUNT(1),
+    SELF_HEAL,
+    DAY_REGEN,
+    NIGHT_REGEN,
+    REGRESSION_HEAL(100);
     public static final int DEFAULT_CAP = 999;
     private final String displayName;
     public final int cap;

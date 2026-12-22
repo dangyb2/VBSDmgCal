@@ -2,13 +2,13 @@ package vbsdmgcal.combat;
 
 
 import org.jetbrains.annotations.NotNull;
-import vbsdmgcal.model.trait.MoonCycle;
-import vbsdmgcal.model.trait.Race;
 import vbsdmgcal.model.TimeOfDay;
-import vbsdmgcal.model.trait.Trait;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.SkillLoadOut;
 import vbsdmgcal.model.stats.UnitStats;
+import vbsdmgcal.model.trait.MoonCycle;
+import vbsdmgcal.model.trait.Race;
+import vbsdmgcal.model.trait.Trait;
 import vbsdmgcal.model.unit.Unit;
 import vbsdmgcal.util.DamageResult;
 
@@ -31,6 +31,7 @@ public class Fight {
     public static final double FOCUSED_ATK_MAX = 2.5;
     private static final int TRIALS = 10_000;
     private static final int MAX_TARGETS = 6;
+
     private static void applyStatDebuff(Combatant debuffer,
                                         Combatant enemy) {
         int deduction;
@@ -268,15 +269,35 @@ public class Fight {
         return mult;
     }
 
+    private static double healingModifier(Combatant combatant) {
+        return 1 - Math.max(combatant.getSkill(Skill.HARDY_PHYSIQUE), combatant.getSkill(Skill.GODLY_PHYSIQUE)) / 100.0;
+    }
+
+    private static void endTurnHeal(Combatant c, Combatant opponent,
+                                    TimeOfDay time, double manualHeal) {
+        if (!opponent.hasSkill(Skill.EVOLVE)) {
+            double regression = c.getSkill(Skill.REGRESSION_HEAL) / 100.0;
+            heal(c, (int) (regression * c.maxHp), regression);
+        }
+        heal(c, c.getSkill(Skill.SELF_HEAL) / 100.0);
+        if (time == TimeOfDay.DAY) {
+            heal(c, c.getSkill(Skill.DAY_REGEN) / 100.0);
+        } else if (time == TimeOfDay.NIGHT) {
+            heal(c, c.getSkill(Skill.NIGHT_REGEN) / 100.0);
+        }
+        heal(c, c.maxHp, manualHeal);
+    }
+
     private static double calculateDefenderMitigation(Combatant self, Combatant opponent) {
         double ibMul = 1 - (Math.min(INTANGIBLE_BODY_REDUCTION_CAP, self.getSkill(Skill.INTANGIBLE_BODY))) / 100.0;
         if (opponent.getSkill(Skill.HEART_PIERCE) > 0)
             ibMul = Math.min(1, ibMul + HEART_PIERCE_REDUCTION / 100.0);
         double hardy = self.getSkill(Skill.HARDY_PHYSIQUE);
-        if (opponent.getSkill(Skill.GIANT_SLAY) > 0 && self.getSkill(Skill.GODLY_PHYSIQUE) == 0)
+        if (opponent.getSkill(Skill.GIANT_SLAY) > 0 && !self.hasSkill(Skill.GODLY_PHYSIQUE))
             hardy = Math.max(0, hardy - GIANT_SLAY_PHYSIQUE_REDUCE);
         double physMul = (100.0 - Math.max(hardy, self.getSkill(Skill.GODLY_PHYSIQUE))) / 100.0;
-        double tinyMul = 1 + self.getSkill(Skill.TINY_PHYSIQUE) / 100.0;
+        double tinyMul = physMul < 1 ? 1 : 1 + self.getSkill(Skill.TINY_PHYSIQUE) / 100.0;
+        double regressMul = (100.0 - self.getSkill(Skill.REGRESSION_HEAL)) / 100.0;
         double maxPowerAttackMul = 1;
         double counterResistMul = 1;
         if (self.isAttacker()) {
@@ -287,22 +308,36 @@ public class Fight {
         double dOMul = (self.hasSkill(Skill.DEFENSE_ONLY)
                 && !isTaunted(self, opponent))
                 ? DEFENSE_ONLY_MODIFIER : 1.0;
-        return ibMul * physMul * dOMul * tinyMul * maxPowerAttackMul * counterResistMul;
+        return ibMul * physMul * dOMul * tinyMul * maxPowerAttackMul * counterResistMul * regressMul;
     }
 
-    private static boolean hasResistAilment(Combatant attacker) {
-        return attacker.hasSkill(Skill.RESIST_AILMENT) || attacker.hasTrait(Race.SUPREME) || attacker.hasSkill(Skill.GODLY_PHYSIQUE);
+    private static boolean hasResistAilment(Combatant combatant) {
+        return combatant.hasSkill(Skill.RESIST_AILMENT) || combatant.hasTrait(Race.SUPREME) || combatant.hasSkill(Skill.GODLY_PHYSIQUE);
     }
 
-    private static void vamp(double dealt, Combatant self, Combatant opponent) {
+    private static int vamp(double dealt, Combatant self, Combatant opponent) {
         if (dealt <= 0 || self.getCombatStats().getHp() <= 0 || opponent.hasTrait(Race.UNDEAD) || opponent.hasTrait(Race.MECHANICAL) || hasResistAilment(opponent))
-            return;
+            return 0;
         if (!self.isAttacker() && !self.hasSkill(Skill.COUNTER_AILMENT))
-            return;
+            return 0;
         int hp = self.getCombatStats().getHp();
-        self.getCombatStats().setHp(Math.min(hp + (int) (hp * self.getSkill(Skill.VAMPIRIC_ATTACK) / 100.0), self.maxHp));
+        return (int) (hp * self.getSkill(Skill.VAMPIRIC_ATTACK) / 100.0);
     }
 
+    private static void heal(Combatant c, int maxHP, double fraction) {
+        if (fraction <= 0) return;
+        int hp = c.getCombatStats().getHp();
+        if (hp > maxHP) {
+            return;
+        }
+        c.getCombatStats().setHp(Math.min(maxHP, hp + (int) (c.maxHp * fraction * healingModifier(c))));
+    }
+
+    private static void heal(Combatant c, double fraction) {
+        if (fraction <= 0) return;
+        int hp = c.getCombatStats().getHp();
+        c.getCombatStats().setHp(Math.min(c.maxHp, hp + (int) (hp * fraction * healingModifier(c))));
+    }
 
     private static Strike buildAttackProfile(Combatant attacker, Combatant defender) {
         double modHS = (100.0 - attacker.getSkill(Skill.HELMET_SPLIT)) / 100.0; // HS and DS only work on attacker
@@ -358,7 +393,10 @@ public class Fight {
         return (int) (baseDmgFormula(striker, (int) (target.getCombatStats().getDef() * strike.defNonCritModifier()))
                 * strike.nonCritMul() * blockModifier);
     }
-    /** The defender first, followed by reusable copies for splash attacks. */
+
+    /**
+     * The defender first, followed by reusable copies for splash attacks.
+     */
     private static List<Combatant> createTargetPool(Combatant defender) {
         List<Combatant> pool = new ArrayList<>(MAX_TARGETS);
         pool.add(defender);
@@ -367,9 +405,11 @@ public class Fight {
         }
         return pool;
     }
+
     private static boolean getsThrough(Combatant defender, boolean bypass, Skill... nulls) {
         return bypass || Arrays.stream(nulls).noneMatch(defender::hasSkill);
     }
+
     private static List<Combatant> spawnTargets(Combatant attacker, List<Combatant> pool,
                                                 RandomGenerator rng) {
         if (attacker.hasSkill(Skill.FOCUSED_ATTACK)) return pool.subList(0, 1);
@@ -397,15 +437,16 @@ public class Fight {
         }
         return pool.subList(0, count);
     }
+
     public static DamageResult dmgCal(@NotNull Unit attackerUnit, @NotNull Unit defenderUnit,
                                       @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
-                                      int numberOfTurns) {
+                                      int numberOfTurns, int attackerHealPct, int defenderHealPct) {
         Objects.requireNonNull(attackerUnit);
         Objects.requireNonNull(defenderUnit);
         Objects.requireNonNull(moonCycle);
         Objects.requireNonNull(timeOfDay);
         SimResult r = simulate(attackerUnit, defenderUnit, timeOfDay, moonCycle,
-                numberOfTurns, TRIALS, System.nanoTime());
+                numberOfTurns, attackerHealPct, defenderHealPct, TRIALS, System.nanoTime());
         return new DamageResult(100.0 - r.avgAvoidPercent(), r.avgCritPercent(),
                 r.meanDealt(), r.meanTaken());
     }
@@ -414,7 +455,7 @@ public class Fight {
                                   Snapshot a0, Snapshot d0,
                                   Strike attack, Strike counter, double totalHits,
                                   double atkDragonScale, double defDragonScale,
-                                  int turns, RandomGenerator rng) {
+                                  int turns, TimeOfDay timeOfDay, double attackerHeal, double defenderHeal, RandomGenerator rng) {
         a0.restore(attacker);
         List<Combatant> enemies = spawnTargets(attacker, pool, rng);
         enemies.forEach(d0::restore);
@@ -442,7 +483,11 @@ public class Fight {
                     int rawTaken = j == 0 ? hit(enemies.get(j), attacker, counter, dCrit, rng) : 0;
                     int dealt = rawDealt < rawTaken * defDragonScale ? 0 : rawDealt;
                     int taken = rawTaken < rawDealt * atkDragonScale ? 0 : rawTaken;
-                    enemies.get(j).getCombatStats().setHp(enemies.get(j).getCombatStats().getHp() - dealt);
+                    int attackerVamp = 0, enemyVamp;
+                    if (j == 0 || attacker.hasSkill(Skill.MULTI_AILMENT))
+                        attackerVamp += vamp(dealt, attacker, enemies.get(j));
+                    enemyVamp = vamp(taken, enemies.get(j), attacker);
+                    enemies.get(j).getCombatStats().setHp(enemies.get(j).getCombatStats().getHp() - dealt + enemyVamp);
                     if (enemies.get(j).getCombatStats().getHp() <= 0) {
                         enemies.get(j).getCombatStats().setHp(enemies.get(j).maxHp);
                         kills++;
@@ -450,34 +495,35 @@ public class Fight {
                             newWildFangProcs++;
                         }
                     }
-                    attacker.getCombatStats().setHp(attacker.getCombatStats().getHp() - taken);
-                    dealtSum += dealt;
-                    takenSum += taken;
+
+                    attacker.getCombatStats().setHp(attacker.getCombatStats().getHp() - taken + attackerVamp);
+                    dealtSum += dealt - enemyVamp;
+                    takenSum += taken - attackerVamp;
                     if (attacker.getCombatStats().getHp() <= 0) {
                         dead = true;
                         break;
                     }
-                    if(j==0 || attacker.hasSkill(Skill.MULTI_AILMENT))
-                        vamp(dealt, attacker, enemies.get(j));
-                    vamp(taken, enemies.get(j), attacker);
                 }
                 if (dead) break;
-                for(int j = wildFangProcs; j < newWildFangProcs; j++) {
+                for (int j = wildFangProcs; j < newWildFangProcs; j++) {
                     attacker.getCombatStats().ex(attacker.getSkill(Skill.WILD_FANG) / 100.0);
                 }
-                wildFangProcs=newWildFangProcs;
+                wildFangProcs = newWildFangProcs;
             }
             if (dead) break;
-            attacker.getCombatStats().ex(attacker.getSkill(Skill.EVOLVE) / 100.0);
-            for(Combatant enemy : enemies) {
+            endTurnHeal(attacker, defender, timeOfDay, attackerHeal);
+            for (Combatant enemy : enemies) {
+                endTurnHeal(enemy, attacker, timeOfDay, defenderHeal);
                 enemy.getCombatStats().ex(enemy.getSkill(Skill.EVOLVE) / 100.0);
             }
+            attacker.getCombatStats().ex(attacker.getSkill(Skill.EVOLVE) / 100.0);
         }
         return new Trial(dealtSum, takenSum, critSum, avoidSum, swings, kills, dead);
     }
 
     public static SimResult simulate(Unit attackerUnit, Unit defenderUnit, TimeOfDay timeOfDay,
-                                     MoonCycle moonCycle, int turns, int trials, long seed) {
+                                     MoonCycle moonCycle, int turns,
+                                     int attackerHealPct, int defenderHealPct, int trials, long seed) {
         Combatant attacker = new Combatant(attackerUnit, true);
         Combatant defender = new Combatant(defenderUnit, false);
         if (attacker.hasSkill(Skill.DEFENSE_ONLY) && !isRanged(attacker, defender) && !isTaunted(attacker, defender))
@@ -502,7 +548,7 @@ public class Fight {
 
         for (int t = 0; t < trials; t++) {
             Trial r = runTrial(attacker, pool, a0, d0, attack, counter, totalHits,
-                    atkDS, defDS, turns, rng);
+                    atkDS, defDS, turns, timeOfDay, attackerHealPct / 100.0, defenderHealPct / 100.0, rng);
             dealt[t] = r.dealt();
             taken += r.taken();
             kills += r.kills();
