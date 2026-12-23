@@ -10,8 +10,7 @@ final class Ailments {
     static final int PARALYSIS_THRESHOLD = 2;
     static final int FREEZE_ROUNDS = 2;
     static final double FREEZE_HP_DAMAGE = 0.10;
-    static final int FREEZE_STALL_PERCENT = 45;
-
+    static final int FREEZE_STALL_PERCENT = 35;
     private int poison;
     private boolean cursed;
     private boolean sealed;

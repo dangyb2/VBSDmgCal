@@ -101,10 +101,10 @@ public enum Skill {
     DAY_REGEN,
     NIGHT_REGEN,
     REGRESSION_HEAL(100),
-    PARALYSIS_CURE(1),
-    POISON_CURE(1),
-    CURSE_CURE(1),
-    DEBUFF_CURE(1),
+    PARALYSIS_CURE(6),
+    POISON_CURE(6),
+    CURSE_CURE(6),
+    DEBUFF_CURE(6),
     ABSOLUTE_CURE(6);
 
     public static final int DEFAULT_CAP = 999;
