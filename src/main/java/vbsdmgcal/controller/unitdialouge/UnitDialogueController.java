@@ -43,7 +43,7 @@ public class UnitDialogueController {
     private VBox skillBox;
     @FXML
     private TextField nameField, hpField, atkField, defField, spdField, expField,
-            loyaltyField, valorField, costField, addSkillValueField;
+            levelField, loyaltyField, valorField, costField, addSkillValueField;
     @FXML
     private Button addSkillBtn;
     @FXML
@@ -86,7 +86,7 @@ public class UnitDialogueController {
     public void setup(boolean isAttacker) {
         this.isAttacker = isAttacker;
         statsSection = new StatsSection(hpField, atkField, defField, spdField,
-                expField, loyaltyField, valorField, costField);
+                expField, levelField, loyaltyField, valorField, costField);
         equipmentSection = new EquipmentSection(equip1Combo, equip2Combo, foodEquipCombo, this::onBuildChanged);
         titleSection = new TitleSection(heroTitleCombo, prefixTitleCombo, suffixTitleCombo, this::onBuildChanged);
         skillSection = new SkillSection(skillBox, addNormalSkillCombo, addSkillValueField,

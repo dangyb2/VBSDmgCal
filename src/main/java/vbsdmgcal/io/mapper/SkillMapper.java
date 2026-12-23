@@ -14,6 +14,18 @@ public class SkillMapper {
             case "扇形攻撃" -> Skill.WIDE_ATTACK;
             case "十字攻撃" -> Skill.CROSS_ATTACK;
             case "全域攻撃" -> Skill.ALL_ATTACK;
+            case "麻痺攻撃" -> Skill.PARALYSIS_ATTACK;
+            case "毒化攻撃" -> Skill.POISON_ATTACK;
+            case "呪の一撃" -> Skill.CURSE_ATTACK;
+            case "封印攻撃" -> Skill.SEALING_ATTACK;
+            case "解除攻撃" -> Skill.DISPEL_ATTACK;
+            case "攻撃削減" -> Skill.DEBUFF_ATTACK;
+            case "防御削減" -> Skill.DEBUFF_DEFENSE;
+            case "速度削減" -> Skill.DEBUFF_SPEED;
+            case "虹の毒撃" -> Skill.RAINBOW_VENOM;
+            case "凍結攻撃" -> Skill.FREEZING_ATTACK;
+            case "魅了攻撃" -> Skill.CHARM_ATTACK;
+            case "強制異常" -> Skill.FORCED_AILMENT;
             case "軍団攻撃" -> Skill.LEGION_ATTACK;
             case "集約攻撃" -> Skill.FOCUSED_ATTACK;
             case "挑発行為" -> Skill.TAUNT;
@@ -83,6 +95,15 @@ public class SkillMapper {
             case "十字無効" -> Skill.CROSS_NULL;
             case "全域無効" -> Skill.ALL_NULL;
             case "包囲無効" -> Skill.SURROUND_NULL;
+            case "自己治癒" -> Skill.SELF_HEAL;
+            case "日中再生" -> Skill.DAY_REGEN;
+            case "夜間再生" -> Skill.NIGHT_REGEN;
+            case "回帰治癒" -> Skill.REGRESSION_HEAL;
+            case "麻痺治療" -> Skill.PARALYSIS_CURE;
+            case "解毒治療" -> Skill.POISON_CURE;
+            case "解呪治療" -> Skill.CURSE_CURE;
+            case "削減治療" -> Skill.DEBUFF_CURE;
+            case "絶対治療" -> Skill.ABSOLUTE_CURE;
             default -> null;
         };
     }

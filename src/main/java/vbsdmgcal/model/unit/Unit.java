@@ -120,12 +120,20 @@ public abstract class Unit {
     }
 
     public int getLevel(){
-        return (int)Math.sqrt(exp /100)+1;
+        return (int)Math.sqrt(Math.floor(exp /100.0))+1;
     }
     public UnitStats totalStats() {
         MutableUnitStats total = statsBeforeModifiers();
         total.add(modifiers);
         return total.toUnitStats();
+    }
+    public static int expForLevel(int level) {
+        int n = Math.max(1, level) - 1;
+        return 100 * n * n;          // smallest exp that gives this level
+    }
+
+    public void setLevel(int level) {
+        setExp(expForLevel(level));
     }
     public void setDesiredStats(int desiredHp, int desiredAtk, int desiredDef, int desiredSpd) {
         MutableUnitStats base = statsBeforeModifiers();

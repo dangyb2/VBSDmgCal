@@ -27,6 +27,11 @@
                     <HBox spacing="7">
                         <ComboBox fx:id="unitClassCombo" prefWidth="30" minWidth="30"/>
                         <Region HBox.hgrow="ALWAYS"/>
+                        <HBox alignment="CENTER" spacing="8">
+                            <Label text="Level" minWidth="52" prefWidth="52" styleClass="field-label"/>
+                            <TextField fx:id="levelField" promptText="1" maxWidth="50"/>
+                        </HBox>
+                        <Region HBox.hgrow="ALWAYS"/>
                         <ComboBox fx:id="moon1Combo" prefWidth="25" minWidth="25"/>
                         <ComboBox fx:id="moon2Combo" prefWidth="25" minWidth="25"/>
                     </HBox>

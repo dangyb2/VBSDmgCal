@@ -24,25 +24,30 @@ public class Combatant {
     private final MutableUnitStats combatStats;
     private final SkillLoadOut skills;
     private final boolean isAttacker;
+    private final int level;
+    private final Ailments ailments = new Ailments();
 
     public Combatant(@NotNull Unit unit, boolean isAttacker) {
         Objects.requireNonNull(unit);
         this.name = unit.getName();
-        this.moonCycle1=unit.getMoonCycle1();
-        this.moonCycle2=unit.getMoonCycle2();
-        this.unitClass=unit.getUnitClass();
+        this.moonCycle1 = unit.getMoonCycle1();
+        this.moonCycle2 = unit.getMoonCycle2();
+        this.unitClass = unit.getUnitClass();
+        this.level = unit.getLevel();
         this.races = unit.getRaces();
         combatStats = unit.totalStats().toMutableUnitStats();
         maxHp = combatStats.getHp();
         this.skills = unit.totalLoadOut();
         this.isAttacker = isAttacker;
     }
+
     public Combatant(@NotNull Combatant combatant) {
         Objects.requireNonNull(combatant);
         this.name = combatant.name;
         this.moonCycle1 = combatant.moonCycle1;
         this.moonCycle2 = combatant.moonCycle2;
         this.unitClass = combatant.unitClass;
+        this.level = combatant.level;
         this.races = new HashSet<>(combatant.races);
         this.maxHp = combatant.maxHp;
         this.skills = combatant.skills.copy();
@@ -50,34 +55,87 @@ public class Combatant {
         this.combatStats = combatant.combatStats.copy();
     }
 
-     public String getName() {
+    public String getName() {
         return name;
     }
-     Set<Race> getRaces() {
+
+    Set<Race> getRaces() {
         return Collections.unmodifiableSet(races);
     }
-     int getSkill(@NotNull Skill skill) {
+
+    /** Effective skill level. Sealing lowers Absolute Cure by one level. */
+    int getSkill(@NotNull Skill skill) {
         Objects.requireNonNull(skill);
-        return skills.getEffectiveNormalSkill(skill);
+        int skillLevel = skills.getEffectiveNormalSkill(skill);
+        if (skill == Skill.ABSOLUTE_CURE && ailments.isSealed()) {
+            skillLevel = Math.max(0, skillLevel - Ailments.SEAL_ABSOLUTE_CURE_REDUCTION);
+        }
+        return skillLevel;
     }
-     boolean hasTrait(Trait trait) {
-      if (races.contains(trait)) {
-          return true;
-      }
-      return moonCycle1==trait || moonCycle2==trait;
+
+    boolean hasTrait(Trait trait) {
+        if (races.contains(trait)) {
+            return true;
+        }
+        return moonCycle1 == trait || moonCycle2 == trait;
     }
-     MutableUnitStats getCombatStats() {
+
+    MutableUnitStats getCombatStats() {
         return combatStats;
     }
-     SkillLoadOut getSkills() {
+
+    SkillLoadOut getSkills() {
         return skills;
     }
-     boolean hasSkill(@NotNull Skill skill) {
+
+    Ailments getAilments() {
+        return ailments;
+    }
+
+    boolean hasSkill(@NotNull Skill skill) {
         return skills.getNormalSkills().containsKey(Objects.requireNonNull(skill));
     }
+
+    /** True if this unit is protected from {@code skill} by a race or by one of its own skills. */
+    boolean isImmuneTo(@NotNull Skill skill) {
+        Objects.requireNonNull(skill);
+        for (Race race : skill.immuneRaces()) {
+            if (hasTrait(race)) return true;
+        }
+        for (Skill protection : skill.immuneSkills()) {
+            if (getSkill(protection) > 0) return true;
+        }
+        return false;
+    }
+
     public double getMoonCycleModifier(@NotNull MoonCycle moonCycle) {
         Objects.requireNonNull(moonCycle);
-        return moonCycle1.getModifierAgainst(moonCycle)+moonCycle2.getModifierAgainst(moonCycle);
+        return moonCycle1.getModifierAgainst(moonCycle) + moonCycle2.getModifierAgainst(moonCycle);
+    }
+
+    public int getLevel() {
+        return level;
+    }
+
+    /**
+     * Moon cycle correction for Forced Ailment, with this unit as the attacker.
+     * Pairs are checked in the order A1-D1, A1-D2, A2-D1, A2-D2 and the last pair that is
+     * either the same cycle (0.5) or opposing cycles (2.0) decides; no such pair gives 1.
+     */
+    double forcedAilmentMoonCorrection(Combatant defender) {
+        double correction = 1.0;
+        correction = moonPairCorrection(moonCycle1, defender.moonCycle1, correction);
+        correction = moonPairCorrection(moonCycle1, defender.moonCycle2, correction);
+        correction = moonPairCorrection(moonCycle2, defender.moonCycle1, correction);
+        correction = moonPairCorrection(moonCycle2, defender.moonCycle2, correction);
+        return correction;
+    }
+
+    private static double moonPairCorrection(MoonCycle attacker, MoonCycle defender, double previous) {
+        double modifier = attacker.getModifierAgainst(defender); // +: same, -: opposing, 0: no match
+        if (modifier > 0) return 0.5;
+        if (modifier < 0) return 2.0;
+        return previous;
     }
 
     public UnitClass getUnitClass() {
