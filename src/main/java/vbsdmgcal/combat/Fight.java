@@ -233,9 +233,10 @@ public class Fight {
     /**
      * Probability (0 to 1) that a strike does not land, for the avoid-chance readout.
      */
-    private static double avoidChance(Strike s, int critPercent) {
+    private static double avoidChance(Strike s, int critPercent, boolean targetCanAct) {
         double crit = critPercent / 100.0;
-        double lands = (1 - s.evadeChance / 100.0) * (1 - s.tiny / 100.0)
+        double evade = targetCanAct ? s.evadeChance / 100.0 : 0;
+        double lands = (1 - evade) * (1 - s.tiny / 100.0)
                 * (crit + (1 - crit) * (1 - s.parryChance / 100.0));
         return 1 - lands;
     }
@@ -371,6 +372,56 @@ public class Fight {
     }
 
 
+    /**
+     * Whether the unit can attack, counter or evade right now. Block, parry and tiny physique don't
+     * depend on this. A frozen unit rolls once per round.
+     */
+    private static boolean canAct(Combatant c, RandomGenerator rng) {
+        Ailments state = c.getAilments();
+        if (state.isParalyzed()) {
+            state.loseTurnToParalysis();
+            return false;
+        }
+        if (state.isCharmed()) return false;
+        if (!state.isFrozen()) return true;
+        if (state.freezeStall() == null) state.setFreezeStall(roll(rng, Ailments.FREEZE_STALL_PERCENT));
+        return !state.freezeStall();
+    }
+
+    /**
+     * Applies the ailments that can stop a unit from acting. They go on before the target's counter.
+     *
+     * @return true if Charm 2 should also seal the target; the caller seals after the other ailments.
+     */
+    private static boolean inflictControl(Combatant source, Combatant target, int damageDealt,
+                                          RandomGenerator rng) {
+        Ailments state = target.getAilments();
+
+        int paralysis = source.getSkill(Skill.PARALYSIS_ATTACK) + source.getSkill(Skill.RAINBOW_VENOM);
+        if (paralysis > 0 && breaksThrough(source, target, Skill.PARALYSIS_ATTACK, rng)) {
+            state.addParalysis(paralysis);
+        }
+
+        if (roll(rng, source.getSkill(Skill.FREEZING_ATTACK))
+                && breaksThrough(source, target, Skill.FREEZING_ATTACK, rng)) {
+            state.freeze();
+        }
+
+        int charm = source.getSkill(Skill.CHARM_ATTACK);
+        if (charm <= 0 || damageDealt <= 0) return false;
+        if (source.isOppositeGender(target)) {
+            if (target.isImmuneTo(Skill.CHARM_ATTACK)) return false;
+            state.charm();
+            return charm >= 2;
+        }
+        // Wrong gender: one paralysis stack, which ignores race immunity, Paralysis Cure and Absolute Cure.
+        boolean resisted = target.getSkill(Skill.RESIST_AILMENT) > 0 || target.getSkill(Skill.GODLY_PHYSIQUE) > 0;
+        if (!resisted) {
+            state.addParalysis(1);
+        }
+        return false;
+    }
+
     private static void inflictAilments(Combatant source, Combatant target, int damageDealt,
                                         RandomGenerator rng) {
         Ailments state = target.getAilments();
@@ -470,6 +521,11 @@ public class Fight {
         return Math.min(hp, (int) (hp * poison / 100.0));
     }
 
+    private static int freezeDamage(Combatant c) {
+        if (!c.getAilments().isFrozen()) return 0;
+        return (int) (c.getCombatStats().getHp() * Ailments.FREEZE_HP_DAMAGE);
+    }
+
     private static int applyDamageAndLifesteal(Combatant c, int damage, int lifesteal) {
         int afterDamage = c.getCombatStats().getHp() - damage;
         int healed = Math.max(0, Math.min(lifesteal, c.maxHp - afterDamage));
@@ -480,13 +536,14 @@ public class Fight {
     private static int endOfRound(Combatant c, Combatant opponent, TimeOfDay time, double manualHeal) {
         MutableUnitStats stats = c.getCombatStats();
         int hpBefore = stats.getHp();
-        int poison = poisonDamage(c);
+        int damage = poisonDamage(c) + freezeDamage(c);
         endTurnHeal(c, opponent, time, manualHeal);
         int healed = stats.getHp() - hpBefore;
-        if (poison > 0) {
-            stats.setHp(stats.getHp() - poison);
+        if (damage > 0) {
+            stats.setHp(stats.getHp() - damage);
         }
-        return poison - healed;
+        c.getAilments().endRound();
+        return damage - healed;
     }
 
     // ── Strike profiles ───────────────────────────────────────────────────────
@@ -552,7 +609,7 @@ public class Fight {
     }
 
     private static int hit(Combatant striker, Combatant target, Strike strike,
-                           int critChance, RandomGenerator rng, HitFlags flags) {
+                           int critChance, boolean targetCanAct, RandomGenerator rng, HitFlags flags) {
         flags.reset();
 
         if (!striker.isAttacker() && isRanged(target, striker)) {
@@ -560,7 +617,7 @@ public class Fight {
             return MISS;
         }
         flags.blocked = roll(rng, strike.blockChance);
-        if (roll(rng, strike.evadeChance)) {
+        if (targetCanAct && roll(rng, strike.evadeChance)) {
             flags.evaded = true;
             return MISS;
         }
@@ -648,23 +705,30 @@ public class Fight {
             while (left > 0) {
                 if (!roll(rng, left)) break;
                 left -= 100;
+                if (!canAct(attacker, rng)) continue;
                 int aCrit = calculateCritChance(attacker.hasSkill(Skill.CRITICAL_BOOST),
                         calculateBaseCritChance(attacker, defender), attack.critChanceModifier);
                 int dCrit = calculateCritChance(defender.hasSkill(Skill.CRITICAL_BOOST),
                         calculateBaseCritChance(defender, attacker), counter.critChanceModifier);
                 critSum += aCrit / 100.0;
-                avoidSum += avoidChance(attack, aCrit);
+                avoidSum += avoidChance(attack, aCrit, canAct(defender, rng));
                 swings++;
                 int newWildFangProcs = wildFangProcs;
                 for (int j = 0; j < enemies.size(); j++) {
                     Combatant target = enemies.get(j);
 
-                    int attackHit = hit(attacker, target, attack, aCrit, rng, attackFlags);
+                    boolean targetCanAct = canAct(target, rng);
+                    int attackHit = hit(attacker, target, attack, aCrit, targetCanAct, rng, attackFlags);
                     int rawDealt = Math.max(0, attackHit);
                     if (j != 0) rawDealt /= 2;
 
                     boolean counterStrikes = j == 0;
-                    int counterHit = counterStrikes ? hit(target, attacker, counter, dCrit, rng, counterFlags) : MISS;
+                    int counterHit = MISS;
+                    counterFlags.reset();
+                    if (counterStrikes) {
+                        if (targetCanAct) counterHit = hit(target, attacker, counter, dCrit, true, rng, counterFlags);
+                        else counterFlags.noStrike = true;
+                    }
                     int rawTaken = Math.max(0, counterHit);
 
                     boolean dealtNullified = rawDealt < rawTaken * defDragonScale;
@@ -673,6 +737,17 @@ public class Fight {
                     int taken = takenNullified ? 0 : rawTaken;
 
                     boolean attackerAilmentsReach = j == 0 || attacker.hasSkill(Skill.MULTI_AILMENT);
+                    // Attack lands first: if it stops the target, the counter never happens.
+                    boolean charmSeals = false;
+                    if (attackerAilmentsReach && !attackFlags.stopsAilments()
+                            && dealt < target.getCombatStats().getHp()) {
+                        charmSeals = inflictControl(attacker, target, dealt, rng);
+                        if (counterStrikes && targetCanAct && !canAct(target, rng)) {
+                            taken = 0;
+                            counterFlags.noStrike = true;
+                        }
+                    }
+
                     int attackerVamp = 0;
                     if (attackerAilmentsReach)
                         attackerVamp = vamp(dealt, attacker, target);
@@ -687,6 +762,7 @@ public class Fight {
                         }
                     } else if (attackerAilmentsReach && !attackFlags.stopsAilments()) {
                         inflictAilments(attacker, target, dealt, rng);
+                        if (charmSeals) target.getAilments().seal();
                     }
 
                     int attackerHealed = applyDamageAndLifesteal(attacker, taken, attackerVamp);
@@ -698,7 +774,9 @@ public class Fight {
                     }
                     if (counterStrikes && !counterFlags.stopsAilments()
                             && target.hasSkill(Skill.COUNTER_AILMENT)) {
+                        boolean counterCharmSeals = inflictControl(target, attacker, taken, rng);
                         inflictAilments(target, attacker, taken, rng);
+                        if (counterCharmSeals) attacker.getAilments().seal();
                     }
                 }
                 if (dead) break;

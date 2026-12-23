@@ -96,6 +96,11 @@ public class Combatant {
         return skills.getNormalSkills().containsKey(Objects.requireNonNull(skill));
     }
 
+    boolean isOppositeGender(Combatant other) {
+        return (hasTrait(Race.MAN) && other.hasTrait(Race.WOMAN))
+                || (hasTrait(Race.WOMAN) && other.hasTrait(Race.MAN));
+    }
+
     /** True if this unit is protected from {@code skill} by a race or by one of its own skills. */
     boolean isImmuneTo(@NotNull Skill skill) {
         Objects.requireNonNull(skill);
