@@ -38,14 +38,8 @@ public class Fight {
     private static final double FORCED_ABSOLUTE_CURE_PENALTY_PER_LEVEL = 10.0;
     private static final double FORCED_RESIST_AILMENT_PENALTY = 10.0;
     private static final int FORCED_LEVEL_DIFF_CAP = 30;
-    /**
-     * Returned by {@link #hit} when the strike did not connect (evaded, parried, tiny dodge, out of range).
-     */
     private static final int MISS = -1;
 
-    /**
-     * Rolls a whole-percent chance; the game works in integer percents. 0 never succeeds, 100 always does.
-     */
     private static boolean roll(RandomGenerator rng, int percent) {
         if (percent <= 0) return false;
         if (percent >= 100) return true;
@@ -111,17 +105,16 @@ public class Fight {
             bonus = (int) (opponent.getSkill(Skill.CURSED_ONES) / -2.0);
             self.getCombatStats().add(bonus, bonus, bonus);
         }
-
+        double multiplier = self.getSkill(Skill.BERSERK) / 100.0;
+        self.getCombatStats().add(
+                (int) (self.getCombatStats().getAtk() * multiplier),
+                (int) (self.getCombatStats().getDef() * multiplier),
+                (int) (self.getCombatStats().getSpd() * multiplier));
         if (!dispelled) {
             self.getCombatStats().add(
                     (int) (self.getCombatStats().getAtk() * self.getSkill(Skill.ATTACK_COMMAND) / 100.0),
                     (int) (self.getCombatStats().getDef() * self.getSkill(Skill.DEFENSE_COMMAND) / 100.0),
                     (int) (self.getCombatStats().getSpd() * self.getSkill(Skill.SPEED_COMMAND) / 100.0));
-            double multiplier = self.getSkill(Skill.BERSERK) / 100.0;
-            self.getCombatStats().add(
-                    (int) (self.getCombatStats().getAtk() * multiplier),
-                    (int) (self.getCombatStats().getDef() * multiplier),
-                    (int) (self.getCombatStats().getSpd() * multiplier));
             multiplier = self.getSkill(Skill.DRAGON_RESONANCE) / 100.0;
             self.getCombatStats().add(
                     (int) (self.getCombatStats().getAtk() * multiplier),
@@ -370,12 +363,6 @@ public class Fight {
         int hp = c.getCombatStats().getHp();
         c.getCombatStats().setHp(Math.min(c.maxHp, hp + (int) (hp * fraction * healingModifier(c))));
     }
-
-
-    /**
-     * Whether the unit can attack, counter or evade right now. Block, parry and tiny physique don't
-     * depend on this. A frozen unit rolls once per round.
-     */
     private static boolean canAct(Combatant c, RandomGenerator rng) {
         Ailments state = c.getAilments();
         if (state.isParalyzed()) {
@@ -387,12 +374,6 @@ public class Fight {
         if (state.freezeStall() == null) state.setFreezeStall(roll(rng, Ailments.FREEZE_STALL_PERCENT));
         return !state.freezeStall();
     }
-
-    /**
-     * Applies the ailments that can stop a unit from acting. They go on before the target's counter.
-     *
-     * @return true if Charm 2 should also seal the target; the caller seals after the other ailments.
-     */
     private static boolean inflictControl(Combatant source, Combatant target, int damageDealt,
                                           RandomGenerator rng) {
         Ailments state = target.getAilments();
@@ -469,7 +450,7 @@ public class Fight {
         chance += Math.sqrt(Math.max(0, source.getCombatStats().getSpd() - target.getCombatStats().getSpd()));
         if (target.hasTrait(Race.SUPREME)) chance -= FORCED_SUPREME_PENALTY;
         chance -= FORCED_ABSOLUTE_CURE_PENALTY_PER_LEVEL * target.getSkill(Skill.ABSOLUTE_CURE);
-        if (target.getSkill(Skill.RESIST_AILMENT) > 0) chance -= FORCED_RESIST_AILMENT_PENALTY;
+        chance -= FORCED_RESIST_AILMENT_PENALTY * target.getSkills().getRawNormalSkill(Skill.RESIST_AILMENT);
         chance += Math.clamp(source.getLevel() - target.getLevel(), -FORCED_LEVEL_DIFF_CAP, FORCED_LEVEL_DIFF_CAP);
         chance *= source.forcedAilmentMoonCorrection(target);
         return (int) Math.clamp(chance, 0, 100);

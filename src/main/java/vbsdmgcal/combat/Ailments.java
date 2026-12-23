@@ -50,7 +50,6 @@ final class Ailments {
         turnLostToParalysis = true;
     }
 
-    // --- charm ---
     boolean isCharmed() {
         return charmed;
     }
@@ -58,8 +57,6 @@ final class Ailments {
     void charm() {
         charmed = true;
     }
-
-    // --- freeze ---
     boolean isFrozen() {
         return freezeRounds > 0;
     }
