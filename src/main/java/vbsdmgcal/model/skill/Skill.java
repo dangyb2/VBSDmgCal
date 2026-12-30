@@ -4,9 +4,6 @@ import vbsdmgcal.model.trait.Race;
 import vbsdmgcal.util.EnumToString;
 
 import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 
 public enum Skill {
@@ -109,20 +106,12 @@ public enum Skill {
 
     public static final int DEFAULT_CAP = 999;
 
-    private final String displayName;
     public final int cap;
 
     private Set<Skill> immuneSkills = Set.of();
     private Set<Race> immuneRaces = Set.of();
 
-    private static final Map<String, Skill> BY_NAME = Stream.of(values())
-            .collect(Collectors.toUnmodifiableMap(
-                    s -> s.name().toUpperCase(Locale.ROOT),
-                    Function.identity()
-            ));
-
     Skill(int cap) {
-        this.displayName = EnumToString.convert(this.name());
         this.cap = cap;
     }
 
@@ -132,13 +121,7 @@ public enum Skill {
 
     @Override
     public String toString() {
-        return displayName;
-    }
-
-    public static Optional<Skill> fromName(String name) {
-        if (name == null) return Optional.empty();
-        String normalized = name.trim().replace(' ', '_').toUpperCase(Locale.ROOT);
-        return Optional.ofNullable(BY_NAME.get(normalized));
+        return  EnumToString.convert(this.name());
     }
 
     // --- Immunities ---
