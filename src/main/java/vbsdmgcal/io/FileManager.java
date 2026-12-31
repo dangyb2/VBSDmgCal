@@ -1,24 +1,100 @@
 package vbsdmgcal.io;
 
+import com.google.gson.*;
 import vbsdmgcal.app.DmgCalApplication;
 import vbsdmgcal.model.unit.Unit;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public final class FileManager {
     public static final String JSON_EXT = ".unit.json";
 
     private FileManager() {}
 
+    private static final String TEAM_DIR = "Teammates";
+    private static final Gson GSON = new GsonBuilder().serializeNulls().setPrettyPrinting().create();
+
+    /** Saves the unit, plus one file per teammate in the Teammates folder that it points to. */
     public static void saveUnit(Unit unit, Path path, Catalog catalog) throws IOException {
-        write(path, UnitSaveIO.toJson(unit, catalog));
+        Path folder = path.toAbsolutePath().getParent();
+        Path teamDir = teamDirFor(folder);
+
+        JsonArray links = new JsonArray();
+        for (Unit teammate : unit.getTeammates()) {
+            Path file = teamDir.resolve(saveIdOf(teammate) + ".json");
+            write(file, toJson(teammate, catalog).toString());
+            // Forward slashes work on every OS.
+            links.add(folder.relativize(file).toString().replace('\\', '/'));
+        }
+
+        JsonObject json = toJson(unit, catalog);
+        json.add("teammates", links);
+        write(path, GSON.toJson(json));
+
+        // If others use this unit as a teammate, give them the new version too.
+        Path ownTeammateFile = teamDir.resolve(unit.getSaveId() + ".json");
+        if (Files.exists(ownTeammateFile)) write(ownTeammateFile, GSON.toJson(toJson(unit, catalog)));
     }
 
+    /** Loads the unit and the teammates it points to. A teammate that cannot be read is reported and left out. */
     public static Unit loadUnit(Path path, Catalog catalog, LoadReport report) throws IOException {
-        return UnitSaveIO.fromJson(read(path), catalog, report);
+        String content = read(path);
+        Unit unit = fromJson(content, catalog, report);
+
+        JsonElement links = JsonParser.parseString(content).getAsJsonObject().get("teammates");
+        if (links == null || !links.isJsonArray()) return unit;   // saved before teams existed
+
+        List<Unit> teammates = new ArrayList<>();
+        Path folder = path.toAbsolutePath().getParent();
+        for (JsonElement link : links.getAsJsonArray()) {
+            if (teammates.size() == Unit.MAX_TEAMMATES) break;
+            try {
+                // A teammate's own teammates are not followed, so files cannot loop.
+                teammates.add(fromJson(read(folder.resolve(link.getAsString())), catalog, report));
+            } catch (IOException | RuntimeException e) {
+                report.error("teammate", link.toString(), e);
+            }
+        }
+        unit.setTeammates(teammates);
+        return unit;
+    }
+
+    private static JsonObject toJson(Unit unit, Catalog catalog) {
+        saveIdOf(unit);
+        JsonObject json = JsonParser.parseString(UnitSaveIO.toJson(unit, catalog)).getAsJsonObject();
+        json.addProperty("saveId", unit.getSaveId());
+        return json;
+    }
+
+    private static Unit fromJson(String content, Catalog catalog, LoadReport report) {
+        Unit unit = UnitSaveIO.fromJson(content, catalog, report);
+        JsonElement id = JsonParser.parseString(content).getAsJsonObject().get("saveId");
+        if (id != null && !id.isJsonNull()) unit.setSaveId(fileSafe(id.getAsString()));
+        return unit;
+    }
+
+    /** Gives the unit a file name the first time, and keeps it even if the unit is renamed. */
+    private static String saveIdOf(Unit unit) {
+        if (unit.getSaveId() == null)
+            unit.setSaveId(fileSafe(unit.getName()) + "_" + UUID.randomUUID().toString().substring(0, 8));
+        return unit.getSaveId();
+    }
+
+    private static String fileSafe(String name) {
+        return name.replaceAll("[\\\\/:*?\"<>|]", "_");
+    }
+
+    /** Attackers and Defenders share the Teammates folder beside them. Other folders get their own. */
+    private static Path teamDirFor(Path folder) {
+        String name = folder.getFileName() == null ? "" : folder.getFileName().toString();
+        for (UnitRole role : UnitRole.values())
+            if (name.equals(role.dir)) return folder.resolveSibling(TEAM_DIR);
+        return folder.resolve(TEAM_DIR);
     }
 
     public static void saveUnits(List<Unit> units, Path path, Catalog catalog) throws IOException {

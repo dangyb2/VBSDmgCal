@@ -8,6 +8,7 @@ import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.unit.Unit;
 import vbsdmgcal.util.DamageResult;
 
+import java.util.List;
 import java.util.Objects;
 
 import static vbsdmgcal.combat.StatBuilder.buildStats;
@@ -21,11 +22,19 @@ public class Fight {
     public static DamageResult dmgCal(@NotNull Unit attackerUnit, @NotNull Unit defenderUnit,
                                       @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
                                       int numberOfTurns, int attackerHealPct, int defenderHealPct) {
+        return dmgCal(attackerUnit, List.of(), defenderUnit, List.of(), timeOfDay, moonCycle,
+                numberOfTurns, attackerHealPct, defenderHealPct);
+    }
+
+    public static DamageResult dmgCal(@NotNull Unit attackerUnit, @NotNull List<Unit> attackerAllies,
+                                      @NotNull Unit defenderUnit, @NotNull List<Unit> defenderAllies,
+                                      @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
+                                      int numberOfTurns, int attackerHealPct, int defenderHealPct) {
         Objects.requireNonNull(attackerUnit);
         Objects.requireNonNull(defenderUnit);
         Objects.requireNonNull(moonCycle);
         Objects.requireNonNull(timeOfDay);
-        SimResult r = simulate(attackerUnit, defenderUnit, timeOfDay, moonCycle,
+        SimResult r = simulate(attackerUnit, attackerAllies, defenderUnit, defenderAllies, timeOfDay, moonCycle,
                 numberOfTurns, attackerHealPct, defenderHealPct, TRIALS, System.nanoTime());
         return new DamageResult(100.0 - r.avgAvoidPercent(), r.avgCritPercent(),
                 r.meanDealt(), r.meanTaken());
@@ -34,8 +43,24 @@ public class Fight {
     public static SimResult simulate(Unit attackerUnit, Unit defenderUnit, TimeOfDay timeOfDay,
                                      MoonCycle moonCycle, int turns,
                                      int attackerHealPct, int defenderHealPct, int trials, long seed) {
+        return simulate(attackerUnit, List.of(), defenderUnit, List.of(), timeOfDay, moonCycle,
+                turns, attackerHealPct, defenderHealPct, trials, seed);
+    }
+
+    /**
+     * Same as above, with the rest of each side's division.
+     *
+     * @param attackerAllies up to 5 units, not including the attacker
+     * @param defenderAllies up to 5 units, not including the defender
+     */
+    public static SimResult simulate(Unit attackerUnit, List<Unit> attackerAllies,
+                                     Unit defenderUnit, List<Unit> defenderAllies,
+                                     TimeOfDay timeOfDay, MoonCycle moonCycle, int turns,
+                                     int attackerHealPct, int defenderHealPct, int trials, long seed) {
         Combatant attacker = new Combatant(attackerUnit, true);
         Combatant defender = new Combatant(defenderUnit, false);
+        attacker.setAllies(attackerAllies);
+        defender.setAllies(defenderAllies);
         if (attacker.hasSkill(Skill.DEFENSE_ONLY) && !isRanged(attacker, defender) && !isTaunted(attacker, defender))
             return new SimResult(trials, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100);
 

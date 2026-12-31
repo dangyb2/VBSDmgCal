@@ -1,5 +1,8 @@
 package vbsdmgcal.combat;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.model.skill.Skill;
@@ -9,6 +12,7 @@ import vbsdmgcal.model.trait.Trait;
 
 /** Stats each side brings into the fight. */
 final class StatBuilder {
+    /** Trait Dominate, Sap and Dominate debuffs from the enemy and the rest of its division. */
     static void applyStatDebuff(Combatant debuffer,
                                         Combatant enemy) {
         int deduction;
@@ -20,21 +24,57 @@ final class StatBuilder {
         }
         deduction = -1 * debuffer.getSkills().getSap(Race.ALL);
         enemy.getCombatStats().add(deduction, deduction, deduction);
-        for (Map.Entry<Trait, Integer> entry : debuffer.getSkills().getDominates().entrySet()) {
-            if (enemy.hasTrait(entry.getKey())) {
+
+        // Levels add up across the division first, and are halved once.
+        List<Combatant> division = new ArrayList<>(debuffer.getAllies());
+        division.add(debuffer);
+        for (Map.Entry<Trait, Integer> entry : totalDominates(division).entrySet()) {
+            if (entry.getKey() == Race.ALL || enemy.hasTrait(entry.getKey())) {
                 deduction = (int) (-0.5 * entry.getValue());
                 enemy.getCombatStats().add(deduction, deduction, deduction);
             }
         }
-        deduction = (int) (-0.5 * debuffer.getSkills().getDominate(Race.ALL));
-        enemy.getCombatStats().add(deduction, deduction, deduction);
+        enemy.getCombatStats().add(
+                (int) (-0.5 * total(division, Skill.ATTACK_DOMINATE)),
+                (int) (-0.5 * total(division, Skill.DEFENSE_DOMINATE)),
+                (int) (-0.5 * total(division, Skill.SPEED_DOMINATE)));
         deduction = (int) (-0.5 * debuffer.getSkill(Skill.HEROIC_AURA));
         enemy.getCombatStats().add(deduction, deduction, deduction);
     }
 
     /**
+     * Dominate buffs. Attack, Defense and Speed Dominate reach the whole division, owner included.
+     * Trait Dominate reaches allies with that trait, but not its owner.
+     */
+    private static void applyDominateBuffs(Combatant self) {
+        List<Combatant> division = new ArrayList<>(self.getAllies());
+        division.add(self);
+        self.getCombatStats().add(
+                total(division, Skill.ATTACK_DOMINATE),
+                total(division, Skill.DEFENSE_DOMINATE),
+                total(division, Skill.SPEED_DOMINATE));
+        for (Map.Entry<Trait, Integer> entry : totalDominates(self.getAllies()).entrySet()) {
+            if (entry.getKey() == Race.ALL || self.hasTrait(entry.getKey())) {
+                int bonus = entry.getValue();
+                self.getCombatStats().add(bonus, bonus, bonus);
+            }
+        }
+    }
+
+    private static int total(List<Combatant> members, Skill skill) {
+        return members.stream().mapToInt(c -> c.getSkill(skill)).sum();
+    }
+
+    private static Map<Trait, Integer> totalDominates(List<Combatant> members) {
+        Map<Trait, Integer> out = new HashMap<>();
+        for (Combatant c : members)
+            c.getSkills().getDominates().forEach((trait, level) -> out.merge(trait, level, Integer::sum));
+        return out;
+    }
+
+    /**
      * @param dispelled when true, builds the stats the unit has once Dispel Attack has stripped everything
-     *                  it gained from its own skills. Penalties from the opponent, moon cycle and the
+     *                  it gained from its own skills and from its division. Penalties from the opponent, moon cycle and the
      *                  night penalty still apply.
      */
     static void buildStats(Combatant self, Combatant opponent, TimeOfDay timeOfDay, MoonCycle moonCycle,
@@ -45,10 +85,7 @@ final class StatBuilder {
                     self.getSkill(Skill.ATTACK_FORMATION),
                     self.getSkill(Skill.DEFENSE_FORMATION),
                     self.getSkill(Skill.SPEED_FORMATION));
-            self.getCombatStats().add(
-                    self.getSkill(Skill.ATTACK_DOMINATE),
-                    self.getSkill(Skill.DEFENSE_DOMINATE),
-                    self.getSkill(Skill.SPEED_DOMINATE));
+            applyDominateBuffs(self);
             bonus = self.getSkill(Skill.DRAGON_SONG);
             self.getCombatStats().add(bonus, bonus, bonus);
             bonus = self.getSkill(Skill.DRAGON_RESONANCE);
@@ -59,10 +96,6 @@ final class StatBuilder {
                 -1 * opponent.getSkill(Skill.SAP_ATTACK),
                 -1 * opponent.getSkill(Skill.SAP_DEFENSE),
                 -1 * opponent.getSkill(Skill.SAP_SPEED));
-        self.getCombatStats().add(
-                (int) (-0.5 * opponent.getSkill(Skill.ATTACK_DOMINATE)),
-                (int) (-0.5 * opponent.getSkill(Skill.DEFENSE_DOMINATE)),
-                (int) (-0.5 * opponent.getSkill(Skill.SPEED_DOMINATE)));
         if (!self.hasTrait(Race.UNDEAD) && !self.hasTrait(Race.MECHANICAL)
                 && !self.hasSkill(Skill.PURE_BLOOD) && !self.hasSkill(Skill.BRAVEHEART) && !self.hasSkill(Skill.MENTAL_BLOCK)) {
             bonus = (int) (opponent.getSkill(Skill.CURSED_ONES) / -2.0);

@@ -7,7 +7,7 @@
       fx:controller="vbsdmgcal.controller.unitdialouge.UnitDialogueController"
       styleClass="unit-dialog"
       stylesheets="@../css/style.css"
-      prefWidth="800" prefHeight="600">
+      prefWidth="1060" prefHeight="600">
 
 
     <VBox minWidth="320" prefWidth="320" maxWidth="320" styleClass="sidebar">
@@ -138,5 +138,7 @@
             <TextField fx:id="assistSkillField" promptText="Value" prefWidth="50"/>
         </HBox>
     </VBox>
+    <VBox fx:id="teamBox" minWidth="260" prefWidth="260" maxWidth="260" spacing="8"
+          style="-fx-padding: 10;" styleClass="sidebar"/>
 
 </HBox>

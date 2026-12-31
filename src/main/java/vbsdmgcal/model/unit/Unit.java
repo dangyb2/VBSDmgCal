@@ -17,6 +17,8 @@ import vbsdmgcal.model.stats.UnitStatsModifier;
 import java.util.*;
 
 public abstract class Unit {
+    /** A division has 6 members: the unit itself and up to 5 teammates. */
+    public static final int MAX_TEAMMATES = 5;
     @NotNull
     protected final String templateId;
     @NotNull
@@ -34,6 +36,10 @@ public abstract class Unit {
     protected Set<Race> races;
     protected SkillLoadOut baseSkills;
     protected boolean isLeader = false;
+    /** Name of this unit's file when saved as a teammate, without ".json". Null until first saved. */
+    private String saveId;
+    /** The rest of this unit's division. */
+    private List<Unit> teammates = List.of();
     protected final SkillLoadOut leaderSkills;
     protected AssistSkillInstance assistSkill = new AssistSkillInstance();
     @NotNull protected final EquipmentLoadOut equipSlots;
@@ -185,6 +191,8 @@ public abstract class Unit {
         target.valor = valor;
         target.magnitude = magnitude;
         target.isLeader = isLeader;
+        target.setTeammates(getTeammates());
+        target.setSaveId(saveId);
         target.modifiers = new UnitStatsModifier(modifiers.getHp(), modifiers.getAtk(), modifiers.getDef(), modifiers.getSpd());
 
     }
@@ -256,6 +264,22 @@ public abstract class Unit {
 
     public void setLeader(boolean leader) {
         this.isLeader = leader;
+    }
+
+    public String getSaveId() {
+        return saveId;
+    }
+
+    public void setSaveId(String saveId) {
+        this.saveId = saveId;
+    }
+
+    public @NotNull List<Unit> getTeammates() {
+        return teammates;
+    }
+
+    public void setTeammates(@NotNull List<Unit> teammates) {
+        this.teammates = List.copyOf(teammates);
     }
 
     public List<Equipment> getEquips() {

@@ -35,12 +35,13 @@ import vbsdmgcal.util.ComboUtil;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class UnitDialogueController {
     @FXML
     private SearchableComboBox<UnitTemplate> unitTemplateComboBox;
     @FXML
-    private VBox skillBox;
+    private VBox skillBox, teamBox;
     @FXML
     private TextField nameField, hpField, atkField, defField, spdField, expField,
             levelField, loyaltyField, valorField, costField, addSkillValueField;
@@ -80,6 +81,8 @@ public class UnitDialogueController {
     private EquipmentSection equipmentSection;
     private TitleSection titleSection;
     private SkillSection skillSection;
+    private TeamSection teamSection;              // null while editing a teammate
+    private Consumer<Unit> teammateDone;          // set only while editing a teammate
 
     // ── setup ────────────────────────────────────────────────────────────────
 
@@ -228,6 +231,25 @@ public class UnitDialogueController {
         this.dmgCalController = controller;
         populateTemplateCombo(newUnit);
         populateFrom(newUnit, controller);
+        showTeam(oldUnit.getTeammates());
+    }
+
+    /** Replaces the team shown in the dialog. It is applied only if the dialog is confirmed. */
+    public void showTeam(List<Unit> team) {
+        teamSection = new TeamSection(teamBox, oldUnit, team, isAttacker, dmgCalController, this::makeMain);
+    }
+
+    /** Edits a teammate: no teammates column, and the result goes to {@code done}. */
+    public void openTeammate(Unit copy, DmgCalController controller, Consumer<Unit> done) {
+        saveAsCopyBtn.setVisible(false);
+        saveAsCopyBtn.setManaged(false);
+        teamBox.setVisible(false);
+        teamBox.setManaged(false);
+        this.newUnit = copy;
+        this.dmgCalController = controller;
+        this.teammateDone = done;
+        populateTemplateCombo(copy);
+        populateFrom(copy, controller);
     }
 
     public void populateFrom(Unit unit, DmgCalController controller) {
@@ -296,8 +318,30 @@ public class UnitDialogueController {
     @FXML
     private void onOkClicked() {
         if (!commitEdits()) return;
-        dmgCalController.unitUpdated(oldUnit, newUnit, isAttacker);
+        if (teammateDone != null) {
+            teammateDone.accept(newUnit);
+        } else {
+            apply();
+        }
         closeDialog();
+    }
+
+    private void apply() {
+        // Teammates first, so that the owner's replacement also reaches their teams.
+        teamSection.forEachEdit(dmgCalController::replaceUnit);
+        dmgCalController.unitUpdated(oldUnit, newUnit, isAttacker);
+    }
+
+    /** Saves this dialog, then opens the teammate with this unit and the others as its team. */
+    private void makeMain(Unit teammate) {
+        if (!commitEdits()) return;
+        apply();
+        List<Unit> team = new ArrayList<>();
+        team.add(newUnit);
+        newUnit.getTeammates().stream().filter(u -> u != teammate).forEach(team::add);
+        DmgCalController controller = dmgCalController;
+        closeDialog();
+        Platform.runLater(() -> controller.openAsMain(teammate, team, isAttacker));
     }
 
     /** Keeps the original unit and adds the edited one beside it. */
@@ -306,6 +350,7 @@ public class UnitDialogueController {
         if (!commitEdits()) return;
         if (newUnit.getName().equals(oldUnit.getName()))
             newUnit.setName(newUnit.getName() + " (copy)");
+        teamSection.detachEdits();
         dmgCalController.unitAddedAsCopy(newUnit, isAttacker);
         closeDialog();
     }
@@ -319,6 +364,7 @@ public class UnitDialogueController {
         }
         newUnit.setName(nameField.getText());
         skillSection.commit();
+        if (teamSection != null) newUnit.setTeammates(teamSection.teammates());
         return true;
     }
 

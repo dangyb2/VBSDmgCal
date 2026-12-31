@@ -14,12 +14,14 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.converter.IntegerStringConverter;
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.app.DmgCalApplication;
@@ -41,18 +43,22 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 public class DmgCalController {
     private static final int MIN_TURNS = 1, MAX_TURNS = 10;
 
     private final ObservableList<Unit> attackerList = FXCollections.observableArrayList();
     private final ObservableList<Unit> defenderList = FXCollections.observableArrayList();
+    @FXML
+    private MenuItem divisionMenuItem;
     @FXML
     private ListView<Unit> attackerView;
     @FXML
@@ -109,6 +115,11 @@ public class DmgCalController {
         // Ctrl/Shift-click to select several units (for Save, Duplicate, Remove).
         attackerView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         defenderView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        ObservableList<Unit> a = attackerView.getSelectionModel().getSelectedItems();
+        ObservableList<Unit> d = defenderView.getSelectionModel().getSelectedItems();
+        divisionMenuItem.disableProperty().bind(Bindings.createBooleanBinding(
+                () -> !fitsDivision(a.size()) && !fitsDivision(d.size()),
+                a, d));
         // --- BINDINGS FOR ATTACKER BUTTONS ---
         BooleanBinding noAttackerSelected = bindPanelButtons(attackerView, dupAttackerB, editAttackerB, removeAttackerB);
         BooleanBinding noDefenderSelected = bindPanelButtons(defenderView, dupDefenderB, editDefenderB, removeDefenderB);
@@ -204,6 +215,13 @@ public class DmgCalController {
                 if (unit.isLeader())
                     name.getStyleClass().add(SourceStyle.of(SkillSource.LEADER));
                 TextFlow loadout = new TextFlow();
+                int teammates = unit.getTeammates().size();
+                if (teammates > 0) {
+                    Text team = new Text("+" + teammates + (teammates == 1 ? " teammate" : " teammates"));
+                    team.getStyleClass().add("loadout-text");
+                    team.setStyle("-fx-fill: #8fc7ff;");
+                    loadout.getChildren().add(team);
+                }
                 if (unit.hasTitle())
                     addSegment(loadout, unit.getTitle().getName(), SkillSource.TITLE);
                 for (Equipment equipment : unit.getEquips())
@@ -346,12 +364,120 @@ public class DmgCalController {
     }
 
     private void duplicateSelected(boolean isAttacker) {
-        for (Unit u : List.copyOf(viewFor(isAttacker).getSelectionModel().getSelectedItems()))
-            listFor(isAttacker).add(u.copy());
+        for (Unit u : List.copyOf(viewFor(isAttacker).getSelectionModel().getSelectedItems())) {
+            Unit copy = u.copy();       // same teammates
+            copy.setSaveId(null);       // but its own identity
+            listFor(isAttacker).add(copy);
+        }
     }
 
     private void removeSelected(boolean isAttacker) {
         listFor(isAttacker).removeAll(List.copyOf(viewFor(isAttacker).getSelectionModel().getSelectedItems()));
+    }
+
+    private static boolean fitsDivision(int size) {
+        return size >= 2 && size <= Unit.MAX_TEAMMATES + 1;
+    }
+
+    @FXML
+    private void onMakeDivisionClick() {
+        List<Unit> selected = selectedUnits();
+        if (!fitsDivision(selected.size())) return;
+        makeDivision(selected);
+        attackerView.refresh();
+        defenderView.refresh();
+    }
+
+    public List<Unit> unitsOn(boolean isAttacker) {
+        return List.copyOf(listFor(isAttacker));
+    }
+
+    /**
+     * Opens the unit dialog for a teammate.
+     *
+     * @param teammate the teammate to edit, or null to create one
+     * @param done     receives the result if the user confirms
+     */
+    public void editTeammate(Window owner, Unit teammate, boolean isAttacker, Consumer<Unit> done) {
+        try {
+            Unit old = teammate != null ? teammate : newBlankUnit();
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/UnitDialog.fxml"));
+            Region root = loader.load();
+            root.setPrefWidth(800);                       // no teammates column
+            UnitDialogueController udc = loader.getController();
+            udc.setup(isAttacker);
+            udc.openTeammate(old.copy(), this, done);
+            Stage stage = DmgCalApplication.showDialog(root, "Teammate: " + old.getName());
+            stage.initOwner(owner);
+            stage.showAndWait();
+        } catch (Exception e) {
+            handleError(e);
+        }
+    }
+
+    /** Puts {@code newUnit} wherever {@code oldUnit} is, in both lists and in every team. */
+    public void replaceUnit(Unit oldUnit, Unit newUnit) {
+        for (ObservableList<Unit> list : List.of(attackerList, defenderList)) {
+            int i = list.indexOf(oldUnit);
+            if (i >= 0) list.set(i, newUnit);
+        }
+        for (ObservableList<Unit> list : List.of(attackerList, defenderList))
+            for (Unit u : list)
+                u.setTeammates(u.getTeammates().stream().map(t -> t == oldUnit ? newUnit : t).toList());
+        attackerView.refresh();
+        defenderView.refresh();
+    }
+
+    /**
+     * After loading, a teammate that is also in the list becomes that same unit again, and units
+     * pointing to the same file share one object, so that an edit reaches every team.
+     */
+    private static void linkTeammates(List<Unit> list) {
+        Map<String, Unit> bySaveId = new HashMap<>();
+        for (Unit u : list)
+            if (u.getSaveId() != null) bySaveId.putIfAbsent(u.getSaveId(), u);
+        for (Unit u : list)
+            u.setTeammates(u.getTeammates().stream()
+                    .map(t -> t.getSaveId() == null ? t : bySaveId.computeIfAbsent(t.getSaveId(), _ -> t))
+                    .filter(t -> t != u)
+                    .distinct()
+                    .toList());
+    }
+
+    /** Gives each unit all the others as teammates. */
+    private void makeDivision(List<Unit> members) {
+        if (members.stream().anyMatch(u -> !u.getTeammates().isEmpty())) {
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                    "This replaces the teammates these units already have.");
+            confirm.initOwner(getStage());
+            if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+        }
+        for (Unit member : members)
+            member.setTeammates(members.stream().filter(u -> u != member).toList());
+    }
+
+    public List<Unit> loadTeammates(Window owner) {
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Select teammate files");
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                "Unit and teammate files", "*.attacker", "*.defender", "*.json"));
+        if (defaultDir.exists()) fc.setInitialDirectory(defaultDir);
+
+        List<File> files = fc.showOpenMultipleDialog(owner);
+        List<Unit> units = new ArrayList<>();
+        if (files == null) return units;
+        LoadReport report = new LoadReport();
+        for (File f : files) {
+            try {
+                Unit teammate = FileManager.loadUnit(f.toPath(), catalog, report);
+                teammate.setTeammates(List.of());
+                units.add(teammate);
+            } catch (IOException | RuntimeException e) {
+                report.error("file", f.getName(), e);
+            }
+        }
+        showReport(report);
+        return units;
     }
 
     // ─── SHARED ACTIONS ─────────────────────────────────────────────────────
@@ -484,6 +610,10 @@ public class DmgCalController {
 
         LoadReport report = new LoadReport();          // one report for the whole folder
         for (File f : files) loadUnitFromFile(f, report);
+        linkTeammates(attackerList);
+        linkTeammates(defenderList);
+        attackerView.refresh();
+        defenderView.refresh();
         showReport(report);
     }
 
@@ -503,6 +633,10 @@ public class DmgCalController {
         if (files == null || files.isEmpty()) return;
         LoadReport report = new LoadReport();           // one report for the whole selection
         for (File f : files) loadUnitFromFile(f, report);
+        linkTeammates(attackerList);
+        linkTeammates(defenderList);
+        attackerView.refresh();
+        defenderView.refresh();
         showReport(report);
     }
 
@@ -528,12 +662,23 @@ public class DmgCalController {
     }
 
     private void showDialog(Unit oldUnit, boolean isAttacker) {
+        showDialog(oldUnit, null, isAttacker);
+    }
+
+    /** Opens a teammate as a unit of its own. It joins the list if the dialog is confirmed. */
+    public void openAsMain(Unit unit, List<Unit> team, boolean isAttacker) {
+        showDialog(unit, team, isAttacker);
+    }
+
+    /** @param team the team to start with, or null for the unit's current one */
+    private void showDialog(Unit oldUnit, List<Unit> team, boolean isAttacker) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/UnitDialog.fxml"));
             Parent root = loader.load();
             UnitDialogueController udc = loader.getController();
             udc.setup(isAttacker);
             udc.open(oldUnit, oldUnit.copy(), this, listFor(isAttacker).contains(oldUnit));
+            if (team != null) udc.showTeam(team);
 
             Stage stage = DmgCalApplication.showDialog(root, oldUnit.getName());
             Image icon = new Image(Objects.requireNonNull(getClass().getResourceAsStream(isAttacker ? "/icons/attacker.png" : "/icons/defender.png")));
@@ -545,10 +690,12 @@ public class DmgCalController {
     }
 
     private void showDialog(boolean isAttacker) {
-        if (UnitTemplate.DUMMY.isHero())
-            showDialog(new HeroUnit(UnitTemplate.DUMMY), isAttacker);
-        else
-            showDialog(new GenericUnit(UnitTemplate.DUMMY), isAttacker);
+        showDialog(newBlankUnit(), isAttacker);
+    }
+
+    private static Unit newBlankUnit() {
+        return UnitTemplate.DUMMY.isHero()
+                ? new HeroUnit(UnitTemplate.DUMMY) : new GenericUnit(UnitTemplate.DUMMY);
     }
 
     private void handleError(Exception e) {
@@ -563,12 +710,14 @@ public class DmgCalController {
     public void unitUpdated(Unit oldUnit, Unit newUnit, boolean isAttacker) {
         ObservableList<Unit> list = isAttacker ? attackerList : defenderList;
         int i = list.indexOf(oldUnit);
-        if (i >= 0) list.set(i, newUnit);
-        else list.add(newUnit);
+        newUnit.setSaveId(oldUnit.getSaveId());
+        replaceUnit(oldUnit, newUnit);          // also updates the teams that contain it
+        if (i < 0) list.add(newUnit);
         (isAttacker ? defenderView : attackerView).getSelectionModel().clearSelection();
     }
     public void unitAddedAsCopy(Unit copy, boolean isAttacker) {
         ObservableList<Unit> list = listFor(isAttacker);
+        copy.setSaveId(null);
         list.add(copy);
         (isAttacker ? defenderView : attackerView).getSelectionModel().clearSelection();
         viewFor(isAttacker).getSelectionModel().clearAndSelect(list.size() - 1);

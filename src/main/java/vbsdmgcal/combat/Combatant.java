@@ -12,10 +12,12 @@ import vbsdmgcal.model.unit.Unit;
 
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
 public class Combatant {
+    static final int MAX_DIVISION_SIZE = 6;
     private final String name;
     private final MoonCycle moonCycle1, moonCycle2;
     private final UnitClass unitClass;
@@ -26,6 +28,8 @@ public class Combatant {
     private final boolean isAttacker;
     private final int level;
     private final Ailments ailments = new Ailments();
+    /** The other members of this unit's division. They give buffs and debuffs but do not fight. */
+    private List<Combatant> allies = List.of();
 
     public Combatant(@NotNull Unit unit, boolean isAttacker) {
         Objects.requireNonNull(unit);
@@ -53,6 +57,18 @@ public class Combatant {
         this.skills = combatant.skills.copy();
         this.isAttacker = combatant.isAttacker;
         this.combatStats = combatant.combatStats.copy();
+        this.allies = combatant.allies;
+    }
+
+    /** @param members the rest of the division, without this unit */
+    void setAllies(@NotNull List<Unit> members) {
+        if (members.size() >= MAX_DIVISION_SIZE)
+            throw new IllegalArgumentException("A division has at most " + MAX_DIVISION_SIZE + " members");
+        allies = members.stream().map(u -> new Combatant(u, isAttacker)).toList();
+    }
+
+    List<Combatant> getAllies() {
+        return allies;
     }
 
     public String getName() {
