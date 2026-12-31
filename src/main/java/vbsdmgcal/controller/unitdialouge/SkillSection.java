@@ -194,6 +194,16 @@ final class SkillSection {
         openRaceDialog("Dominate", unit.getLimit(), b.getDominates(), b::clearDominate, b::putDominate);
     }
 
+    void editBoosts() {
+        SkillLoadOut b = unit.getBaseSkills();
+        openRaceDialog("Boost", unit.getLimit(), b.getBoosts(), b::clearBoost, b::putBoost);
+    }
+
+    void editCommands() {
+        SkillLoadOut b = unit.getBaseSkills();
+        openRaceDialog("Command", unit.getLimit(), b.getCommands(), b::clearCommand, b::putCommand);
+    }
+
     private void openRaceDialog(String title, int limit, Map<Trait, Integer> current,
                                 Runnable clear, BiConsumer<Trait, Integer> put) {
         try {

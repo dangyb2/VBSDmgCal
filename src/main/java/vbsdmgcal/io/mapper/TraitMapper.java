@@ -28,18 +28,19 @@ public class TraitMapper {
             case '毒' -> Race.POISON;
             case '夜' -> Race.NIGHT;
             case '超' -> Race.SUPREME;
-            case '全', '師', '軍' -> Race.ALL;
-            case '火'-> MoonCycle.PYRO;
-            case '水'-> MoonCycle.WATER;
-            case '風'-> MoonCycle.WIND;
-            case '土'-> MoonCycle.EARTH;
-            case '光'-> MoonCycle.LIGHT;
-            case '闇'-> MoonCycle.DARK;
+            case '全' -> Race.ALL;
+            case '火' -> MoonCycle.PYRO;
+            case '水' -> MoonCycle.WATER;
+            case '風' -> MoonCycle.WIND;
+            case '土' -> MoonCycle.EARTH;
+            case '光' -> MoonCycle.LIGHT;
+            case '闇' -> MoonCycle.DARK;
 
             default -> null;
         };
 
     }
+
     public static Trait getTraitFromKanji(String skillName) {
         if (skillName == null || skillName.isEmpty()) return null;
         return getTraitFromChar(skillName.charAt(0));

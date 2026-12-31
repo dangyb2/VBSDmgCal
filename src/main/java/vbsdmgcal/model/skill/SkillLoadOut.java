@@ -196,6 +196,16 @@ public final class SkillLoadOut {
     }
 
 
+    public void putBoost(Trait r, int level) { putTrait(TraitSkillType.BOOST, r, level); }
+    public void setBoost(Trait r, int level) { setTrait(TraitSkillType.BOOST, r, level); }
+    public Map<Trait, Integer> getBoosts() { return getTraits(TraitSkillType.BOOST); }
+    public void clearBoost() { clearTraits(TraitSkillType.BOOST); }
+
+    public void putCommand(Trait r, int level) { putTrait(TraitSkillType.COMMAND, r, level); }
+    public void setCommand(Trait r, int level) { setTrait(TraitSkillType.COMMAND, r, level); }
+    public Map<Trait, Integer> getCommands() { return getTraits(TraitSkillType.COMMAND); }
+    public void clearCommand() { clearTraits(TraitSkillType.COMMAND); }
+
     public SkillLoadOut copy() {
         SkillLoadOut c = new SkillLoadOut(source);
         c.normalSkills.putAll(normalSkills);

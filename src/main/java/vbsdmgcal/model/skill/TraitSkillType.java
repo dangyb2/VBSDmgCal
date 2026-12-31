@@ -3,7 +3,7 @@ package vbsdmgcal.model.skill;
 import vbsdmgcal.util.EnumToString;
 
 public enum TraitSkillType {
-    SLAY,SAP,DOMINATE;
+    SLAY, BOOST, COMMAND, SAP, DOMINATE;
 
     @Override
     public String toString() {

@@ -33,7 +33,9 @@ public record UnitSave(
             Map<String, Integer> skills,
             Map<String, Integer> slay,
             Map<String, Integer> sap,
-            Map<String, Integer> dominate) {
+            Map<String, Integer> dominate,
+            Map<String, Integer> boost,
+            Map<String, Integer> command) {
     }
 
     public record AssistSave(String skill, int level) {

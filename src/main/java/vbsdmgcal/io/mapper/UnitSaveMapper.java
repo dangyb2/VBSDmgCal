@@ -150,8 +150,11 @@ public final class UnitSaveMapper {
                 diffMap(cur.getNormalSkills(), base.getNormalSkills(), Skill::name),
                 diffMap(cur.getSlays(), base.getSlays(), Trait::name),
                 diffMap(cur.getSaps(), base.getSaps(), Trait::name),
-                diffMap(cur.getDominates(), base.getDominates(), Trait::name));
-        boolean empty = e.skills() == null && e.slay() == null && e.sap() == null && e.dominate() == null;
+                diffMap(cur.getDominates(), base.getDominates(), Trait::name),
+                diffMap(cur.getBoosts(), base.getBoosts(), Trait::name),
+                diffMap(cur.getCommands(), base.getCommands(), Trait::name));
+        boolean empty = e.skills() == null && e.slay() == null && e.sap() == null && e.dominate() == null
+                && e.boost() == null && e.command() == null;
         return empty ? null : e;
     }
     private static <K> Map<String, Integer> diffMap(Map<K, Integer> cur, Map<K, Integer> base,
@@ -172,6 +175,8 @@ public final class UnitSaveMapper {
         applyMap(e.slay(),     UnitSaveMapper::parseTrait, target::setSlay,        report);
         applyMap(e.sap(),      UnitSaveMapper::parseTrait, target::setSap,         report);
         applyMap(e.dominate(), UnitSaveMapper::parseTrait, target::setDominate,    report);
+        applyMap(e.boost(),    UnitSaveMapper::parseTrait, target::setBoost,       report);
+        applyMap(e.command(),  UnitSaveMapper::parseTrait, target::setCommand,     report);
     }
     private static final Map<String, Trait> TRAITS_BY_NAME = buildTraitTable();
 

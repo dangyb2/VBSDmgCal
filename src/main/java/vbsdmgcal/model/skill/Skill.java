@@ -58,35 +58,44 @@ public enum Skill {
     EVADE,
     BLOCK(75),
     DEFENSE_MASTER,
-    PIERCE_NULL(1),
-    WIDE_NULL(1),
-    CROSS_NULL(1),
-    ALL_NULL(1),
-    SURROUND_NULL(1),
-    RANGED_NULL(1),
+    PIERCE_NULL(1, Scope.DIVISION_ALL),
+    WIDE_NULL(1, Scope.DIVISION_ALL),
+    CROSS_NULL(1, Scope.DIVISION_ALL),
+    ALL_NULL(1, Scope.DIVISION_ALL),
+    SURROUND_NULL(1, Scope.DIVISION_ALL),
+    RANGED_NULL(1, Scope.DIVISION_ALL),
     DRAGON_SCALE,
     FATE_ALTER,
+    WHEEL_OF_FORTUNE(Scope.DIVISION_ALL),
     WILD_FANG,
     EVOLVE,
     HEROIC_AURA,
     BERSERK,
     EQUIPMENT_BOOST(200),
-    CURSED_ONES,
-    PURE_BLOOD(1),
+    CURSED_ONES(Scope.LEGION_OTHERS),
+    PURE_BLOOD(Scope.DIVISION_OTHERS),
     DRAGON_SONG,
     DRAGON_RESONANCE,
-    ATTACK_FORMATION,
-    ATTACK_COMMAND,
-    ATTACK_DOMINATE,
-    SAP_ATTACK,
-    DEFENSE_FORMATION,
-    DEFENSE_COMMAND,
-    DEFENSE_DOMINATE,
-    SAP_DEFENSE,
-    SPEED_FORMATION,
-    SPEED_COMMAND,
-    SPEED_DOMINATE,
-    SAP_SPEED,
+    ATTACK_FORMATION(Scope.DIVISION_ALL),
+    ATTACK_COMMAND(Scope.DIVISION_ALL),
+    ATTACK_DOMINATE(Scope.DIVISION_ALL),
+    ATTACK_SAP,
+    DEFENSE_FORMATION(Scope.DIVISION_ALL),
+    DEFENSE_COMMAND(Scope.DIVISION_ALL),
+    DEFENSE_DOMINATE(Scope.DIVISION_ALL),
+    DEFENSE_SAP,
+    SPEED_FORMATION(Scope.DIVISION_ALL),
+    SPEED_COMMAND(Scope.DIVISION_ALL),
+    SPEED_DOMINATE(Scope.DIVISION_ALL),
+    SPEED_SAP,
+    DIVISION_BOOST(Scope.DIVISION_OTHERS),
+    DIVISION_COMMAND(Scope.DIVISION_OTHERS),
+    DIVISION_SAP,
+    DIVISION_DOMINATE(Scope.DIVISION_OTHERS),
+    LEGION_BOOST(Scope.LEGION_OTHERS),
+    LEGION_COMMAND(Scope.LEGION_OTHERS),
+    LEGION_SAP,
+    LEGION_DOMINATE(Scope.LEGION_OTHERS),
     NIGHT_ADAPTED(1),
     SUN_ADAPTED(1),
     NOCTURNAL,
@@ -95,24 +104,51 @@ public enum Skill {
     BRAVEHEART(1),
     TAUNT(1),
     SELF_HEAL,
+    DIVISION_HEAL(Scope.DIVISION_ALL),
+    EQUITABLE_HEAL(Scope.DIVISION_ALL),
+    DEMON_MEDIC(Scope.DIVISION_ALL),
+    LEGION_HEAL(Scope.LEGION_ALL),
+    GOURMAND(Scope.DIVISION_ALL),
+    AMPLIFICATION(Scope.DIVISION_ALL),
     DAY_REGEN,
     NIGHT_REGEN,
     REGRESSION_HEAL(100),
-    PARALYSIS_CURE(6),
-    POISON_CURE(6),
-    CURSE_CURE(6),
-    DEBUFF_CURE(6),
-    ABSOLUTE_CURE(6);
+    PARALYSIS_CURE(1, Scope.DIVISION_ALL),
+    POISON_CURE(1, Scope.DIVISION_ALL),
+    CURSE_CURE(1, Scope.DIVISION_ALL),
+    DEBUFF_CURE(1, Scope.DIVISION_ALL),
+    ABSOLUTE_CURE(1, Scope.DIVISION_ALL),
+    SELF_DESTRUCT,
+    SELF_DESTRUCT_WARD(100),
+    SELF_DESTRUCT_BARRIER(100),
+    RECOVERY(100),
+    REVIVE(100, Scope.DIVISION_ALL),
+    ;
 
     public static final int DEFAULT_CAP = 999;
 
+    /**
+     * Who in a division receives a skill's buff.
+     */
+    public enum Scope {SELF, DIVISION_OTHERS, DIVISION_ALL, LEGION_OTHERS, LEGION_ALL}
+
     public final int cap;
+    private Scope scope = Scope.SELF;
 
     private Set<Skill> immuneSkills = Set.of();
     private Set<Race> immuneRaces = Set.of();
 
-    Skill(int cap) {
+    Skill(int cap, Scope scope) {
         this.cap = cap;
+        this.scope = scope;
+    }
+
+    Skill(int cap) {
+        this(cap, Scope.SELF);
+    }
+
+    Skill(Scope scope) {
+        this(DEFAULT_CAP, scope);
     }
 
     Skill() {
@@ -121,17 +157,28 @@ public enum Skill {
 
     @Override
     public String toString() {
-        return  EnumToString.convert(this.name());
+        return EnumToString.convert(this.name());
+    }
+
+    /**
+     * Only read for the stat buffs built in StatBuilder.
+     */
+    public Scope scope() {
+        return scope;
     }
 
     // --- Immunities ---
 
-    /** Skills that, when the target has them, stop this skill from working on it. */
+    /**
+     * Skills that, when the target has them, stop this skill from working on it.
+     */
     public Set<Skill> immuneSkills() {
         return immuneSkills;
     }
 
-    /** Races (or other traits) of a target that this skill never works on. */
+    /**
+     * Races (or other traits) of a target that this skill never works on.
+     */
     public Set<Race> immuneRaces() {
         return immuneRaces;
     }
@@ -153,8 +200,9 @@ public enum Skill {
     private static final Set<Race> SUPREME_ONLY = EnumSet.of(Race.SUPREME);
 
     static {
+
         PARALYSIS_ATTACK.setImmunities(skills(AILMENT_RESIST, PARALYSIS_CURE, ABSOLUTE_CURE),
-                EnumSet.of(Race.LIGHTNING,Race.SUPREME));
+                EnumSet.of(Race.LIGHTNING, Race.SUPREME));
         POISON_ATTACK.setImmunities(skills(AILMENT_RESIST, POISON_CURE, ABSOLUTE_CURE),
                 EnumSet.of(Race.UNDEAD, Race.POISON, Race.SUPREME));
         CURSE_ATTACK.setImmunities(skills(AILMENT_RESIST, CURSE_CURE, ABSOLUTE_CURE),

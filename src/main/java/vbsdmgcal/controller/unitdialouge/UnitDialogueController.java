@@ -303,6 +303,16 @@ public class UnitDialogueController {
     }
 
     @FXML
+    private void onBoostClicked() {
+        skillSection.editBoosts();
+    }
+
+    @FXML
+    private void onCommandClicked() {
+        skillSection.editCommands();
+    }
+
+    @FXML
     private void onRaceClicked() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/RaceDialogue.fxml"));

@@ -93,6 +93,10 @@
                                 GridPane.columnIndex="0" GridPane.rowIndex="1" GridPane.hgrow="ALWAYS"/>
                         <Button text="Dominate" onAction="#onDominateClicked" maxWidth="Infinity"
                                 GridPane.columnIndex="1" GridPane.rowIndex="1" GridPane.hgrow="ALWAYS"/>
+                        <Button text="Boost" onAction="#onBoostClicked" maxWidth="Infinity"
+                                GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.hgrow="ALWAYS"/>
+                        <Button text="Command" onAction="#onCommandClicked" maxWidth="Infinity"
+                                GridPane.columnIndex="1" GridPane.rowIndex="2" GridPane.hgrow="ALWAYS"/>
                     </GridPane>
                 </VBox>
 
