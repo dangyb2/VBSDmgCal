@@ -16,20 +16,27 @@ final class StatBuilder {
     /** Trait Dominate, Sap and Dominate debuffs from the enemy and the rest of its division. */
     static void applyStatDebuff(Combatant debuffer,
                                         Combatant enemy) {
-        int deduction;
-        for (Map.Entry<Trait, Integer> entry : debuffer.getSkills().getSaps().entrySet()) {
-            if (enemy.hasTrait(entry.getKey())) {
-                deduction = -1 * entry.getValue();
-                enemy.getCombatStats().add(deduction, deduction, deduction);
-            }
-        }
-        deduction = -1 * (debuffer.getSkills().getSap(Race.ALL)
-                + debuffer.getSkill(Skill.DIVISION_SAP) + debuffer.getSkill(Skill.LEGION_SAP));
-        enemy.getCombatStats().add(deduction, deduction, deduction);
-
-        // Levels add up across the division first, and are halved once.
         List<Combatant> division = new ArrayList<>(debuffer.getAllies());
         division.add(debuffer);
+
+        int deduction;
+        for (Combatant member : division) {
+            for (Map.Entry<Trait, Integer> entry : member.getSkills().getSaps().entrySet()) {
+                if (entry.getKey() == Race.ALL || enemy.hasTrait(entry.getKey())) {
+                    deduction = -1 * entry.getValue();
+                    enemy.getCombatStats().add(deduction, deduction, deduction);
+                }
+            }
+        }
+        // Until legions exist, the division counts as the whole legion.
+        deduction = -1 * (total(division, Skill.DIVISION_SAP) + total(division, Skill.LEGION_SAP));
+        enemy.getCombatStats().add(deduction, deduction, deduction);
+        enemy.getCombatStats().add(
+                -1 * total(division, Skill.ATTACK_SAP),
+                -1 * total(division, Skill.DEFENSE_SAP),
+                -1 * total(division, Skill.SPEED_SAP));
+
+        // Levels add up across the division first, and are halved once.
         Map<Trait, Integer> dominates = totalDominates(division);
         dominates.merge(Race.ALL,
                 total(division, Skill.DIVISION_DOMINATE) + total(division, Skill.LEGION_DOMINATE), Integer::sum);
@@ -116,10 +123,6 @@ final class StatBuilder {
             self.getCombatStats().add(bonus, bonus, bonus);
         }
         applyStatDebuff(opponent, self);
-        self.getCombatStats().add(
-                -1 * opponent.getSkill(Skill.ATTACK_SAP),
-                -1 * opponent.getSkill(Skill.DEFENSE_SAP),
-                -1 * opponent.getSkill(Skill.SPEED_SAP));
         if (!self.hasTrait(Race.UNDEAD) && !self.hasTrait(Race.MECHANICAL)
                 && !self.hasSkill(Skill.PURE_BLOOD) && !self.hasSkill(Skill.BRAVEHEART) && !self.hasSkill(Skill.MENTAL_BLOCK)) {
             bonus = (int) (opponent.getSkill(Skill.CURSED_ONES) / -2.0);
