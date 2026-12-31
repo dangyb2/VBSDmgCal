@@ -1,6 +1,7 @@
 package vbsdmgcal.controller.unitdialouge;
 
-import javafx.util.StringConverter;
+import vbsdmgcal.model.Medal;
+import vbsdmgcal.ui.InfoTooltips;
 import org.controlsfx.control.SearchableComboBox;
 import vbsdmgcal.io.GameDataLoader;
 import vbsdmgcal.model.title.GenericTitle;
@@ -28,24 +29,24 @@ final class TitleSection {
         this.heroCombo = hero; this.prefixCombo = prefix; this.suffixCombo = suffix;
         this.onChanged = onChanged;
 
-        StringConverter<GenericTitle> gen = new StringConverter<>() {
-            @Override public String toString(GenericTitle t) { return t == null ? "" : t.getName(); }
-            @Override public GenericTitle fromString(String s) { return null; }
-        };
-        StringConverter<HeroTitle> her = new StringConverter<>() {
-            @Override public String toString(HeroTitle t) { return t == null ? "" : t.getName(); }
-            @Override public HeroTitle fromString(String s) { return null; }
-        };
-        hero.setConverter(her);
-        prefix.setConverter(gen);
-        suffix.setConverter(gen);
-
         for (var c : List.of(hero, prefix, suffix))
             c.managedProperty().bind(c.visibleProperty());
+
+        InfoTooltips.install(hero, HeroTitle::getName, HeroTitle::getSkills,
+                t -> InfoTooltips.describe(t.getStats(), t.getSkills()));
+        for (var c : List.of(prefix, suffix)) {
+            InfoTooltips.install(c, GenericTitle::getName, GenericTitle::getSkills, TitleSection::describe);
+        }
 
         bind(hero,   HeroUnit.class,    HeroUnit::setTitle);
         bind(prefix, GenericUnit.class, GenericUnit::setPrefix);
         bind(suffix, GenericUnit.class, GenericUnit::setSuffix);
+    }
+
+    private static String describe(GenericTitle t) {
+        String gives = InfoTooltips.describe(t.getStats(), t.getSkills());
+        Medal medal = t.getMedal(); // null for the "Prefix" and "Suffix" placeholders
+        return medal == null ? gives : "Medal: " + medal.name() + "\n" + gives;
     }
 
     private <T, U extends Unit> void bind(SearchableComboBox<T> combo, Class<U> type,
@@ -72,7 +73,7 @@ final class TitleSection {
                 clear(prefixCombo);
                 clear(suffixCombo);
             } else if (unit instanceof GenericUnit g) {
-                int maxRank = GenericTitle.getMaxTitleRank(g.getGrowth());
+                int maxRank = Medal.getMaxTitleRank(g.getGrowth());
                 clear(heroCombo);
                 setItems(prefixCombo, filter(GameDataLoader.getGenericPrefixDatabase(), maxRank), g.getPrefix());
                 setItems(suffixCombo, filter(GameDataLoader.getGenericSuffixDatabase(), maxRank), g.getSuffix());

@@ -1,6 +1,7 @@
 package vbsdmgcal.model.title;
 
 import org.jetbrains.annotations.NotNull;
+import vbsdmgcal.model.Medal;
 import vbsdmgcal.model.skill.SkillLoadOut;
 import vbsdmgcal.model.skill.SkillSource;
 import vbsdmgcal.model.stats.NonUnitStats;
@@ -9,24 +10,14 @@ import java.util.List;
 import java.util.Objects;
 
 public final class GenericTitle extends Title {
-    private final int rank;
+    private final Medal fromMedal;
     public static final GenericTitle NONE_PREFIX = new GenericTitle(
-            "Prefix",0,new NonUnitStats(),new SkillLoadOut(SkillSource.TITLE),TitleSlot.PREFIX);
+            "Prefix",null,new NonUnitStats(),new SkillLoadOut(SkillSource.TITLE),TitleSlot.PREFIX);
     public static final GenericTitle NONE_SUFFIX = new GenericTitle(
-            "Suffix",0,new NonUnitStats(),new SkillLoadOut(SkillSource.TITLE),TitleSlot.SUFFIX);
-    public GenericTitle(@NotNull String name, int rank, @NotNull NonUnitStats stats, @NotNull SkillLoadOut skills, @NotNull TitleSlot slot) {
+            "Suffix",null,new NonUnitStats(),new SkillLoadOut(SkillSource.TITLE),TitleSlot.SUFFIX);
+    public GenericTitle(@NotNull String name, Medal medal, @NotNull NonUnitStats stats, @NotNull SkillLoadOut skills, @NotNull TitleSlot slot) {
         super(name, stats, skills, slot);
-        this.rank = rank;
-    }
-    public static int getMaxTitleRank(char growth) {
-        return switch (Character.toUpperCase(growth)) {
-            case 'F' -> 1;
-            case 'E' -> 2;
-            case 'D' -> 3;
-            case 'C' -> 4;
-            case 'B'-> 5;
-            default -> 99;
-        };
+        this.fromMedal = medal;
     }
     public static GenericTitle combine(@NotNull GenericTitle prefix, @NotNull GenericTitle suffix) {
         Objects.requireNonNull(prefix);
@@ -46,9 +37,12 @@ public final class GenericTitle extends Title {
             combinedName.append("None");
         NonUnitStats combinedStats = prefix.getStats().plus(suffix.getStats());
         SkillLoadOut combinedSkills = SkillLoadOut.combine(List.of(prefix.skills, suffix.skills));
-            return new GenericTitle(combinedName.toString(),Math.max(prefix.getRank(),suffix.getRank()),combinedStats,combinedSkills,TitleSlot.COMBINED);
+            return new GenericTitle(combinedName.toString(),null,combinedStats,combinedSkills,TitleSlot.COMBINED);
     }
-    public int getRank() {
-        return rank;
+    public Medal getMedal() {
+        return fromMedal;
+    }
+    public int getRank(){
+        return fromMedal == null ? 0 : fromMedal.rarity();
     }
 }

@@ -5,6 +5,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import vbsdmgcal.io.dto.*;
 import vbsdmgcal.io.mapper.*;
+import vbsdmgcal.model.Medal;
 import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.trait.Trait;
 import vbsdmgcal.model.trait.UnitClass;
@@ -151,6 +152,11 @@ public class GameDataLoader {
     }
 
     private static void loadTitles(LoadReport report) {
+        Map<Integer, Medal> medals = new HashMap<>();
+        for (MedalDTO m : readArray("/data/MedalData.json", MedalDTO[].class)) {
+            medals.put(m.id() - 1, new Medal(translate(m.name()), m.rare()));
+        }
+
         for (TitleDataSetDTO dto : readArray("/data/TitleData.json", TitleDataSetDTO[].class)) {
             try {
                 if (isBlank(dto.name())) continue;
@@ -161,7 +167,11 @@ public class GameDataLoader {
                 if (!isBlank(dto.special()))
                     traitsFromChars(dto.special().substring(0, 1)).forEach(r -> skills.putSlay(r, 1));
 
-                GenericTitle title = new GenericTitle(translate(dto.name()), dto.rank(),
+                Medal medal = medals.get(dto.medal());
+                if (medal == null && !isHeroTitleId(id)) {
+                    throw new IllegalArgumentException("unknown medal " + dto.medal());
+                }
+                GenericTitle title = new GenericTitle(translate(dto.name()), medal,
                         statsFrom(dto.status()), skills, slot);
                 if (isHeroTitleId(id)) {
                     heroTitlePieces.put(id, title);
@@ -261,10 +271,10 @@ public class GameDataLoader {
 
     }
 
-    private static SkillLoadOut loadSkills(SkillSource source,List<SkillDataDTO> dtos, LoadReport report) {
+    private static SkillLoadOut loadSkills(SkillSource source, List<SkillDataDTO> dos, LoadReport report) {
         SkillLoadOut out = new SkillLoadOut(source);
-        if (dtos == null) return out;
-        for (SkillDataDTO s : dtos) {
+        if (dos == null) return out;
+        for (SkillDataDTO s : dos) {
             if (s == null || isBlank(s._name())) continue;
             addToSkillLoadOut(out, s._name(), s._power(), report);
         }

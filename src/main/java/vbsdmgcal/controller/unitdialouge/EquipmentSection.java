@@ -1,6 +1,6 @@
 package vbsdmgcal.controller.unitdialouge;
 
-import javafx.util.StringConverter;
+import vbsdmgcal.ui.InfoTooltips;
 import org.controlsfx.control.SearchableComboBox;
 import vbsdmgcal.io.GameDataLoader;
 import vbsdmgcal.model.equipment.EquipSlot;
@@ -28,18 +28,15 @@ final class EquipmentSection {
         this.equip1 = equip1; this.equip2 = equip2; this.food = food;
         this.onChanged = onChanged;
 
-        StringConverter<Equipment> conv = new StringConverter<>() {
-            @Override public String toString(Equipment e) { return e == null ? "" : e.name(); }
-            @Override public Equipment fromString(String s) { return null; }
-        };
-        bind(equip1, conv, EquipmentLoadOut::equipSlot1);
-        bind(equip2, conv, EquipmentLoadOut::equipSlot2);
-        bind(food,   conv, EquipmentLoadOut::foodEquipSlot);
+        bind(equip1, EquipmentLoadOut::equipSlot1);
+        bind(equip2, EquipmentLoadOut::equipSlot2);
+        bind(food,   EquipmentLoadOut::foodEquipSlot);
     }
 
-    private void bind(SearchableComboBox<Equipment> combo, StringConverter<Equipment> conv,
+    private void bind(SearchableComboBox<Equipment> combo,
                       Function<EquipmentLoadOut, EquipSlot> slotOf) {
-        combo.setConverter(conv);
+        InfoTooltips.install(combo, Equipment::name, Equipment::skills,
+                e -> InfoTooltips.describe(e.stats(), e.skills()));
         combo.valueProperty().addListener((_, _, eq) -> {
             if (populating || unit == null || eq == null) return;
             slotOf.apply(unit.getEquipSlots()).setEquipment(eq);

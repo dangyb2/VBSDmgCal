@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import org.jetbrains.annotations.NotNull;
+import vbsdmgcal.model.Medal;
 import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.trait.UnitClass;
 import vbsdmgcal.model.equipment.EquipmentLoadOut;
@@ -87,7 +88,7 @@ public class GenericUnit extends Unit {
             throw new IllegalArgumentException(
                     t + " cannot be used as a " + (expected == TitleSlot.PREFIX ? "prefix" : "suffix"));
         }
-        if (t.getRank() > GenericTitle.getMaxTitleRank(growth)) {
+        if (t.getRank() > Medal.getMaxTitleRank(growth)) {
             throw new IllegalArgumentException(
                     t + " rank " + t.getRank() + " exceeds max rank for growth " + growth);
         }
