@@ -89,7 +89,7 @@ public class TableController {
     }
 
 
-    public void updateDamagePotential(List<Unit> attackers, List<Unit> defenders, @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle, int numberOfTurns, int attackerHealPct, int defenderHealPct) {
+    public void updateDamagePotential(List<Unit> attackers, List<Unit> defenders, @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle, int numberOfTurns) {
         Objects.requireNonNull(timeOfDay);
         List<Unit> atk = attackers.stream().map(Unit::copy).toList();   // snapshot: the user may edit while this runs
         List<Unit> def = defenders.stream().map(Unit::copy).toList();
@@ -99,8 +99,7 @@ public class TableController {
             protected List<DamagePotential> call() {
                 return def.parallelStream()
                         .flatMap(d -> atk.stream().map(a -> {
-                            DamageResult r = Fight.dmgCal(a, a.getTeammates(), d, d.getTeammates(), timeOfDay, moonCycle, numberOfTurns,
-                                    attackerHealPct, defenderHealPct);
+                            DamageResult r = Fight.dmgCal(a, a.getTeammates(), d, d.getTeammates(), timeOfDay, moonCycle, numberOfTurns);
                             return new DamagePotential(a.getName(), d.getName(),
                                     r.hitChance(), r.critChance(), r.avgDmg(), r.avgDmgTaken());
                         }))

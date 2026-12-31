@@ -5,6 +5,7 @@ import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.stats.MutableUnitStats;
 import vbsdmgcal.model.stats.UnitStats;
 import vbsdmgcal.model.trait.Race;
+import static vbsdmgcal.combat.Combatant.total;
 import static vbsdmgcal.combat.Dice.roll;
 
 /** Inflicting ailments and checking whether a unit can act. */
@@ -101,7 +102,7 @@ final class AilmentEffects {
         double chance = value;
         chance += Math.sqrt(Math.max(0, source.getCombatStats().getSpd() - target.getCombatStats().getSpd()));
         if (target.hasTrait(Race.SUPREME)) chance -= FORCED_SUPREME_PENALTY;
-        chance -= FORCED_ABSOLUTE_CURE_PENALTY_PER_LEVEL * target.getSkill(Skill.ABSOLUTE_CURE);
+        chance -= FORCED_ABSOLUTE_CURE_PENALTY_PER_LEVEL * total(target.division(), Skill.ABSOLUTE_CURE); // every owner counts
         chance -= FORCED_RESIST_AILMENT_PENALTY * target.getSkills().getRawNormalSkill(Skill.RESIST_AILMENT);
         chance += Math.clamp(source.getLevel() - target.getLevel(), -FORCED_LEVEL_DIFF_CAP, FORCED_LEVEL_DIFF_CAP);
         chance *= source.forcedAilmentMoonCorrection(target);

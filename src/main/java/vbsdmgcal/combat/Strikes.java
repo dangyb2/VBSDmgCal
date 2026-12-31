@@ -112,7 +112,7 @@ final class Strikes {
         if (self.hasSkill(Skill.DIMENSIONAL_SLASH))
             return true;
         if (self.hasSkill(Skill.RANGED_ATTACK))
-            return !opponent.hasSkill(Skill.RANGED_NULL);
+            return opponent.shared(Skill.RANGED_NULL) == 0;
         return false;
     }
 

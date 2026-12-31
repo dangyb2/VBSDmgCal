@@ -25,11 +25,10 @@ final class TrialRunner {
     private final double attackerDragonScale, defenderDragonScale;
     private final int turns;
     private final TimeOfDay timeOfDay;
-    private final double attackerHeal, defenderHeal;
     private final RandomGenerator rng;
 
     TrialRunner(Combatant attacker, Combatant defender, Snapshot attackerStart, Snapshot defenderStart,
-                int turns, TimeOfDay timeOfDay, double attackerHeal, double defenderHeal, RandomGenerator rng) {
+                int turns, TimeOfDay timeOfDay, RandomGenerator rng) {
         this.attacker = attacker;
         this.pool = Targeting.createTargetPool(defender);
         this.attackerStart = attackerStart;
@@ -42,8 +41,6 @@ final class TrialRunner {
         this.defenderDragonScale = dragonScaleFactor(defender, attacker);
         this.turns = turns;
         this.timeOfDay = timeOfDay;
-        this.attackerHeal = attackerHeal;
-        this.defenderHeal = defenderHeal;
         this.rng = rng;
     }
 
@@ -125,18 +122,36 @@ final class TrialRunner {
         int attackerVamp = attackerAilmentsReach ? vamp(dealt, attacker, target) : 0;
         int enemyVamp = vamp(taken, target, attacker);
 
+        int targetHpBefore = target.getCombatStats().getHp();
         int enemyHealed = applyDamageAndLifesteal(target, dealt, enemyVamp);
-        if (target.getCombatStats().getHp() <= 0) {
+        boolean killed = target.getCombatStats().getHp() <= 0;
+        int blastOnAttacker = 0;
+        if (killed) {
+            blastOnAttacker = selfDestructDamage(target, attacker, targetHpBefore);
             recordKill(target, tally);
         } else if (attackerAilmentsReach && !attackFlags.stopsAilments()) {
             inflictAilments(attacker, target, dealt, rng);
             if (charmSeals) target.getAilments().seal();
         }
 
+        int attackerHpBefore = attacker.getCombatStats().getHp();
         int attackerHealed = applyDamageAndLifesteal(attacker, taken, attackerVamp);
+        boolean countered = attacker.getCombatStats().getHp() <= 0;
         tally.dealt += dealt - enemyHealed;
         tally.taken += taken - attackerHealed;
-        if (attacker.getCombatStats().getHp() <= 0) {
+
+        // Self Destruct answers attacks and counters only, so the two cannot chain.
+        attacker.getCombatStats().setHp(attacker.getCombatStats().getHp() - blastOnAttacker);
+        tally.taken += blastOnAttacker;
+        if (countered) {
+            int blast = selfDestructDamage(attacker, target, attackerHpBefore);
+            tally.dealt += blast;
+            if (!killed) {
+                target.getCombatStats().setHp(target.getCombatStats().getHp() - blast);
+                if (target.getCombatStats().getHp() <= 0) recordKill(target, tally);
+            }
+        }
+        if (attacker.getCombatStats().getHp() <= 0 && !tryRevive(attacker)) {
             tally.dead = true;
             return;
         }
@@ -147,9 +162,14 @@ final class TrialRunner {
         }
     }
 
-    /** Revives a killed target for the next hit and counts the kill. */
+    /**
+     * A target that can revive gets back up, which is not yet a kill. Once it dies for good it
+     * counts, and a fresh full-HP target takes its place with Revive/Recovery available again.
+     */
     private static void recordKill(Combatant target, Tally tally) {
+        if (tryRevive(target)) return;
         target.getCombatStats().setHp(target.maxHp);
+        target.getAilments().resetRevival();
         tally.kills++;
         if (tally.wildFangProcs < MAX_WILD_FANG_PROCS) tally.wildFangProcs++;
     }
@@ -157,13 +177,13 @@ final class TrialRunner {
     /** Poison and healing resolve together (see Recovery.endOfRound). */
     private void endRound(List<Combatant> enemies, Tally tally) {
         Combatant defender = enemies.getFirst();
-        tally.taken += endOfRound(attacker, defender, timeOfDay, attackerHeal);
-        if (attacker.getCombatStats().getHp() <= 0) {
+        tally.taken += endOfRound(attacker, defender, timeOfDay);
+        if (attacker.getCombatStats().getHp() <= 0 && !tryRevive(attacker)) {
             tally.dead = true;
             return;
         }
         for (Combatant enemy : enemies) {
-            tally.dealt += endOfRound(enemy, attacker, timeOfDay, defenderHeal);
+            tally.dealt += endOfRound(enemy, attacker, timeOfDay);
             if (enemy.getCombatStats().getHp() <= 0) {
                 int procsBefore = tally.wildFangProcs;
                 recordKill(enemy, tally);

@@ -1,6 +1,5 @@
 package vbsdmgcal.combat;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,13 +10,14 @@ import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.trait.Race;
 import vbsdmgcal.model.trait.Trait;
 
+import static vbsdmgcal.combat.Combatant.total;
+
 /** Stats each side brings into the fight. */
 final class StatBuilder {
     /** Trait Dominate, Sap and Dominate debuffs from the enemy and the rest of its division. */
     static void applyStatDebuff(Combatant debuffer,
                                         Combatant enemy) {
-        List<Combatant> division = new ArrayList<>(debuffer.getAllies());
-        division.add(debuffer);
+        List<Combatant> division = debuffer.division();
 
         int deduction;
         for (Combatant member : division) {
@@ -39,7 +39,8 @@ final class StatBuilder {
         // Levels add up across the division first, and are halved once.
         Map<Trait, Integer> dominates = totalDominates(division);
         dominates.merge(Race.ALL,
-                total(division, Skill.DIVISION_DOMINATE) + total(division, Skill.LEGION_DOMINATE), Integer::sum);
+                total(division, Skill.DIVISION_DOMINATE) + total(division, Skill.LEGION_DOMINATE)
+                        + total(division, Skill.HEROIC_AURA), Integer::sum);
         for (Map.Entry<Trait, Integer> entry : dominates.entrySet()) {
             if (entry.getKey() == Race.ALL || enemy.hasTrait(entry.getKey())) {
                 deduction = (int) (-0.5 * entry.getValue());
@@ -50,8 +51,6 @@ final class StatBuilder {
                 (int) (-0.5 * total(division, Skill.ATTACK_DOMINATE)),
                 (int) (-0.5 * total(division, Skill.DEFENSE_DOMINATE)),
                 (int) (-0.5 * total(division, Skill.SPEED_DOMINATE)));
-        deduction = (int) (-0.5 * debuffer.getSkill(Skill.HEROIC_AURA));
-        enemy.getCombatStats().add(deduction, deduction, deduction);
     }
 
     /** The level of a stat buff that reaches {@code self}, according to the skill's scope. */
@@ -64,10 +63,15 @@ final class StatBuilder {
         };
     }
 
+    /** Pure Blood receives Boost, Command and Dominate as if it had every race. */
+    private static boolean receives(Combatant self, Trait trait) {
+        return trait == Race.ALL || self.hasTrait(trait) || self.hasSkill(Skill.PURE_BLOOD);
+    }
+
     /** Trait Dominate reaches allies with that trait, but not its owner. */
     private static void applyTraitDominateBuffs(Combatant self) {
         for (Map.Entry<Trait, Integer> entry : totalDominates(self.getAllies()).entrySet()) {
-            if (entry.getKey() == Race.ALL || self.hasTrait(entry.getKey())) {
+            if (receives(self, entry.getKey())) {
                 int bonus = entry.getValue();
                 self.getCombatStats().add(bonus, bonus, bonus);
             }
@@ -79,12 +83,8 @@ final class StatBuilder {
         int sum = 0;
         for (Combatant ally : self.getAllies())
             for (Map.Entry<Trait, Integer> entry : ally.getSkills().getTraits(type).entrySet())
-                if (entry.getKey() == Race.ALL || self.hasTrait(entry.getKey())) sum += entry.getValue();
+                if (receives(self, entry.getKey())) sum += entry.getValue();
         return sum;
-    }
-
-    private static int total(List<Combatant> members, Skill skill) {
-        return members.stream().mapToInt(c -> c.getSkill(skill)).sum();
     }
 
     private static Map<Trait, Integer> totalDominates(List<Combatant> members) {
@@ -112,10 +112,15 @@ final class StatBuilder {
                     received(self, Skill.DEFENSE_DOMINATE),
                     received(self, Skill.SPEED_DOMINATE));
             applyTraitDominateBuffs(self);
-            bonus = received(self, Skill.DIVISION_DOMINATE) + received(self, Skill.LEGION_DOMINATE);
+            bonus = received(self, Skill.DIVISION_DOMINATE) + received(self, Skill.LEGION_DOMINATE)
+                    + total(self.getAllies(), Skill.HEROIC_AURA);
             self.getCombatStats().add(bonus, bonus, bonus);
             bonus = fromAllies(self, TraitSkillType.BOOST)
-                    + received(self, Skill.DIVISION_BOOST) + received(self, Skill.LEGION_BOOST);
+                    + received(self, Skill.DIVISION_BOOST) + received(self, Skill.LEGION_BOOST)
+                    + total(self.getAllies(), Skill.PURE_BLOOD);
+            // Cursed Ones boosts the Undead of its own side.
+            if (self.hasTrait(Race.UNDEAD) || self.hasSkill(Skill.PURE_BLOOD))
+                bonus += total(self.getAllies(), Skill.CURSED_ONES);
             self.getCombatStats().add(bonus, bonus, bonus);
             bonus = received(self, Skill.DRAGON_SONG);
             self.getCombatStats().add(bonus, bonus, bonus);
@@ -124,8 +129,8 @@ final class StatBuilder {
         }
         applyStatDebuff(opponent, self);
         if (!self.hasTrait(Race.UNDEAD) && !self.hasTrait(Race.MECHANICAL)
-                && !self.hasSkill(Skill.PURE_BLOOD) && !self.hasSkill(Skill.BRAVEHEART) && !self.hasSkill(Skill.MENTAL_BLOCK)) {
-            bonus = (int) (opponent.getSkill(Skill.CURSED_ONES) / -2.0);
+                && total(self.division(), Skill.PURE_BLOOD) == 0 && !self.hasSkill(Skill.BRAVEHEART) && !self.hasSkill(Skill.MENTAL_BLOCK)) {
+            bonus = (int) (total(opponent.division(), Skill.CURSED_ONES) / -2.0);
             self.getCombatStats().add(bonus, bonus, bonus);
         }
         double multiplier = self.getSkill(Skill.BERSERK) / 100.0;
@@ -135,7 +140,8 @@ final class StatBuilder {
                 (int) (self.getCombatStats().getSpd() * multiplier));
         if (!dispelled) {
             int command = fromAllies(self, TraitSkillType.COMMAND)
-                    + received(self, Skill.DIVISION_COMMAND) + received(self, Skill.LEGION_COMMAND);
+                    + received(self, Skill.DIVISION_COMMAND) + received(self, Skill.LEGION_COMMAND)
+                    + total(self.getAllies(), Skill.HEROIC_AURA);
             self.getCombatStats().add(
                     (int) (self.getCombatStats().getAtk() * (received(self, Skill.ATTACK_COMMAND) + command) / 100.0),
                     (int) (self.getCombatStats().getDef() * (received(self, Skill.DEFENSE_COMMAND) + command) / 100.0),

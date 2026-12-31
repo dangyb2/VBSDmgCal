@@ -94,10 +94,11 @@ public abstract class Unit {
     public void setModifiers(UnitStatsModifier modifiers) {
         this.modifiers = modifiers;
     }
-    private MutableUnitStats statsBeforeModifiers() {
+    private MutableUnitStats statsBeforeModifiers(int allyEquipmentBoost) {
         MutableUnitStats total = createTotal();
         total.setHp((int)(total.getHp() *(1+(getLevel()-1)*0.25)));
-        double equipmentModifier = totalLoadOut().getEffectiveNormalSkill(Skill.EQUIPMENT_BOOST);
+        double equipmentModifier = totalLoadOut().getEffectiveNormalSkill(Skill.EQUIPMENT_BOOST)
+                + allyEquipmentBoost; // stacks additively across the division
         equipmentModifier = 1+equipmentModifier/100.0;
         for (Equipment eq : getEquips()) {
             total.add(new NonUnitStats(
@@ -129,7 +130,11 @@ public abstract class Unit {
         return (int)Math.sqrt(Math.floor(exp /100.0))+1;
     }
     public UnitStats totalStats() {
-        MutableUnitStats total = statsBeforeModifiers();
+        return totalStats(0);
+    }
+    /** @param allyEquipmentBoost Equipment Boost % received from the rest of the division */
+    public UnitStats totalStats(int allyEquipmentBoost) {
+        MutableUnitStats total = statsBeforeModifiers(allyEquipmentBoost);
         total.add(modifiers);
         return total.toUnitStats();
     }
@@ -142,7 +147,7 @@ public abstract class Unit {
         setExp(expForLevel(level));
     }
     public void setDesiredStats(int desiredHp, int desiredAtk, int desiredDef, int desiredSpd) {
-        MutableUnitStats base = statsBeforeModifiers();
+        MutableUnitStats base = statsBeforeModifiers(0);
         modifiers.setHp(desiredHp - base.getHp());
         modifiers.setAtk(desiredAtk - base.getAtk());
         modifiers.setDef(desiredDef - base.getDef());

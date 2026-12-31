@@ -8,8 +8,10 @@ import vbsdmgcal.model.trait.UnitClass;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.SkillLoadOut;
 import vbsdmgcal.model.stats.MutableUnitStats;
+import vbsdmgcal.model.stats.UnitStats;
 import vbsdmgcal.model.unit.Unit;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -19,6 +21,9 @@ import java.util.Set;
 public class Combatant {
     static final int MAX_DIVISION_SIZE = 6;
     private final String name;
+    private final Unit unit;
+    /** Wheel of Fortune levels from the whole division, added to Fate Alter. */
+    private int fortune;
     private final MoonCycle moonCycle1, moonCycle2;
     private final UnitClass unitClass;
     private final Set<Race> races;
@@ -33,6 +38,7 @@ public class Combatant {
 
     public Combatant(@NotNull Unit unit, boolean isAttacker) {
         Objects.requireNonNull(unit);
+        this.unit = unit;
         this.name = unit.getName();
         this.moonCycle1 = unit.getMoonCycle1();
         this.moonCycle2 = unit.getMoonCycle2();
@@ -47,6 +53,8 @@ public class Combatant {
 
     public Combatant(@NotNull Combatant combatant) {
         Objects.requireNonNull(combatant);
+        this.unit = combatant.unit;
+        this.fortune = combatant.fortune;
         this.name = combatant.name;
         this.moonCycle1 = combatant.moonCycle1;
         this.moonCycle2 = combatant.moonCycle2;
@@ -65,6 +73,36 @@ public class Combatant {
         if (members.size() >= MAX_DIVISION_SIZE)
             throw new IllegalArgumentException("A division has at most " + MAX_DIVISION_SIZE + " members");
         allies = members.stream().map(u -> new Combatant(u, isAttacker)).toList();
+
+        int wheel = total(division(), Skill.WHEEL_OF_FORTUNE);
+        division().forEach(member -> member.fortune = wheel);
+
+        UnitStats boosted = unit.totalStats(total(allies, Skill.EQUIPMENT_BOOST));
+        combatStats.set(boosted.atk(), boosted.def(), boosted.spd());
+    }
+
+    /** This unit followed by its teammates. */
+    List<Combatant> division() {
+        List<Combatant> out = new ArrayList<>(allies.size() + 1);
+        out.add(this);
+        out.addAll(allies);
+        return out;
+    }
+
+    static int total(List<Combatant> members, Skill skill) {
+        return members.stream().mapToInt(member -> member.getSkill(skill)).sum();
+    }
+
+    /**
+     * Level of a skill as it protects this unit: skills with a division or legion scope
+     * also count the teammates', up to the skill's cap.
+     */
+    int shared(@NotNull Skill skill) {
+        int level = getSkill(skill);
+        if (skill.scope() == Skill.Scope.DIVISION_ALL || skill.scope() == Skill.Scope.LEGION_ALL) {
+            level = Math.min(skill.cap, level + total(allies, skill));
+        }
+        return level;
     }
 
     List<Combatant> getAllies() {
@@ -83,6 +121,9 @@ public class Combatant {
     int getSkill(@NotNull Skill skill) {
         Objects.requireNonNull(skill);
         int skillLevel = skills.getEffectiveNormalSkill(skill);
+        if (skillLevel > 0 && fortune > 0 && Skill.FATE_SKILLS.contains(skill)) {
+            skillLevel = Math.min(skill.cap, skillLevel + fortune);
+        }
         if (skill == Skill.ABSOLUTE_CURE && ailments.isSealed()) {
             skillLevel = Math.max(0, skillLevel - Ailments.SEAL_ABSOLUTE_CURE_REDUCTION);
         }
@@ -124,7 +165,7 @@ public class Combatant {
             if (hasTrait(race)) return true;
         }
         for (Skill protection : skill.immuneSkills()) {
-            if (getSkill(protection) > 0) return true;
+            if (shared(protection) > 0) return true;
         }
         return false;
     }

@@ -3,6 +3,7 @@ package vbsdmgcal.combat;
 import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.stats.MutableUnitStats;
+import vbsdmgcal.model.trait.Race;
 
 /** HP changes, end-of-round effects and in-fight stat gains. */
 final class Recovery {
@@ -24,11 +25,11 @@ final class Recovery {
         return healed;
     }
 
-    static int endOfRound(Combatant c, Combatant opponent, TimeOfDay time, double manualHeal) {
+    static int endOfRound(Combatant c, Combatant opponent, TimeOfDay time) {
         MutableUnitStats stats = c.getCombatStats();
         int hpBefore = stats.getHp();
         int damage = poisonDamage(c) + freezeDamage(c);
-        endTurnHeal(c, opponent, time, manualHeal);
+        endTurnHeal(c, opponent, time);
         int healed = stats.getHp() - hpBefore;
         if (damage > 0) {
             stats.setHp(stats.getHp() - damage);
@@ -38,11 +39,12 @@ final class Recovery {
     }
 
     static void endTurnHeal(Combatant c, Combatant opponent,
-                                    TimeOfDay time, double manualHeal) {
+                                    TimeOfDay time) {
         if (!c.getAilments().canHeal()) return; // cursed or sealed
+        int ownHp = c.getCombatStats().getHp(); // for the heals this unit gives its division
         if (!opponent.hasSkill(Skill.EVOLVE)) {
             double regression = c.getSkill(Skill.REGRESSION_HEAL) / 100.0;
-            heal(c, (int) (regression * c.maxHp), regression);
+            heal(c, (int) (regression * c.maxHp), regression * amplification(c));
         }
         heal(c, c.getSkill(Skill.SELF_HEAL) / 100.0);
         if (time == TimeOfDay.DAY) {
@@ -50,7 +52,73 @@ final class Recovery {
         } else if (time == TimeOfDay.NIGHT) {
             heal(c, c.getSkill(Skill.NIGHT_REGEN) / 100.0);
         }
-        heal(c, c.maxHp, manualHeal);
+        divisionHeal(c, ownHp);
+    }
+
+    /** Each heal skill restores (its owner's HP x level%) to the unit. Teammates are at full HP. */
+    private static void divisionHeal(Combatant c, int ownHp) {
+        boolean undead = c.hasTrait(Race.UNDEAD);
+        boolean demonOrUndead = undead || c.hasTrait(Race.DEMON);
+        double total = 0;
+        for (Combatant owner : c.division()) {
+            int level = owner.getSkill(Skill.EQUITABLE_HEAL) + owner.getSkill(Skill.LEGION_HEAL)
+                    + owner.getSkill(Skill.GOURMAND);
+            if (!undead) level += owner.getSkill(Skill.DIVISION_HEAL);
+            if (demonOrUndead) level += owner.getSkill(Skill.DEMON_MEDIC);
+            total += (owner == c ? ownHp : owner.maxHp) * level / 100.0;
+        }
+        if (total <= 0) return;
+        int hp = c.getCombatStats().getHp();
+        int healed = (int) (total * healingModifier(c) * amplification(c));
+        c.getCombatStats().setHp(Math.max(hp, Math.min(c.maxHp, hp + healed)));
+    }
+
+    /** Adds up on one unit, multiplies between units. */
+    static double amplification(Combatant c) {
+        double out = 1;
+        for (Combatant member : c.division()) out *= 1 + member.getSkill(Skill.AMPLIFICATION) / 100.0;
+        return out;
+    }
+
+    /**
+     * Brings a dead unit back once, with Revive (multiple owners stack multiplicatively)
+     * plus its own Recovery, at most 100% HP.
+     */
+    static boolean tryRevive(Combatant c) {
+        Ailments state = c.getAilments();
+        if (state.hasRevived() || state.isCursed()) return false;
+        double missing = 1;
+        for (Combatant owner : c.division()) {
+            if (owner == c && state.isSealed()) continue;
+            missing *= 1 - Math.min(100, owner.getSkill(Skill.REVIVE)) / 100.0;
+        }
+        double percent = (1 - missing) * 100;
+        if (!state.isSealed()) percent += c.getSkill(Skill.RECOVERY);
+        if (percent <= 0) return false;
+        c.getCombatStats().setHp(Math.max(1, (int) Math.round(c.maxHp * Math.min(100, percent) / 100.0)));
+        state.markRevived();
+        return true;
+    }
+
+    /**
+     * Damage a dying unit's Self Destruct deals to its killer.
+     *
+     * @param hpBefore the dying unit's HP just before the fatal hit
+     */
+    static int selfDestructDamage(Combatant dying, Combatant killer, int hpBefore) {
+        int level = dying.getSkill(Skill.SELF_DESTRUCT);
+        if (level <= 0) return 0;
+        double damage = hpBefore * level / 100.0;
+        if (Strikes.isRanged(killer, dying) || killer.hasTrait(Race.FIRE) || killer.hasTrait(Race.SUPREME)) {
+            damage /= 2;
+        }
+        // Ward and Godly Physique add up; each Barrier in the division then multiplies.
+        int own = killer.getSkill(Skill.SELF_DESTRUCT_WARD) + killer.getSkill(Skill.GODLY_PHYSIQUE);
+        damage *= 1 - Math.min(100, own) / 100.0;
+        for (Combatant member : killer.division()) {
+            damage *= 1 - Math.min(100, member.getSkill(Skill.SELF_DESTRUCT_BARRIER)) / 100.0;
+        }
+        return (int) damage;
     }
 
     static void heal(Combatant c, int maxHP, double fraction) {
@@ -65,7 +133,7 @@ final class Recovery {
     static void heal(Combatant c, double fraction) {
         if (fraction <= 0) return;
         int hp = c.getCombatStats().getHp();
-        c.getCombatStats().setHp(Math.min(c.maxHp, hp + (int) (hp * fraction * healingModifier(c))));
+        c.getCombatStats().setHp(Math.min(c.maxHp, hp + (int) (hp * fraction * healingModifier(c) * amplification(c))));
     }
 
     static double healingModifier(Combatant combatant) {

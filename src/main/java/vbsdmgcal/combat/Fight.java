@@ -21,30 +21,30 @@ public class Fight {
 
     public static DamageResult dmgCal(@NotNull Unit attackerUnit, @NotNull Unit defenderUnit,
                                       @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
-                                      int numberOfTurns, int attackerHealPct, int defenderHealPct) {
+                                      int numberOfTurns) {
         return dmgCal(attackerUnit, List.of(), defenderUnit, List.of(), timeOfDay, moonCycle,
-                numberOfTurns, attackerHealPct, defenderHealPct);
+                numberOfTurns);
     }
 
     public static DamageResult dmgCal(@NotNull Unit attackerUnit, @NotNull List<Unit> attackerAllies,
                                       @NotNull Unit defenderUnit, @NotNull List<Unit> defenderAllies,
                                       @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
-                                      int numberOfTurns, int attackerHealPct, int defenderHealPct) {
+                                      int numberOfTurns) {
         Objects.requireNonNull(attackerUnit);
         Objects.requireNonNull(defenderUnit);
         Objects.requireNonNull(moonCycle);
         Objects.requireNonNull(timeOfDay);
         SimResult r = simulate(attackerUnit, attackerAllies, defenderUnit, defenderAllies, timeOfDay, moonCycle,
-                numberOfTurns, attackerHealPct, defenderHealPct, TRIALS, System.nanoTime());
+                numberOfTurns, TRIALS, System.nanoTime());
         return new DamageResult(100.0 - r.avgAvoidPercent(), r.avgCritPercent(),
                 r.meanDealt(), r.meanTaken());
     }
 
     public static SimResult simulate(Unit attackerUnit, Unit defenderUnit, TimeOfDay timeOfDay,
                                      MoonCycle moonCycle, int turns,
-                                     int attackerHealPct, int defenderHealPct, int trials, long seed) {
+                                     int trials, long seed) {
         return simulate(attackerUnit, List.of(), defenderUnit, List.of(), timeOfDay, moonCycle,
-                turns, attackerHealPct, defenderHealPct, trials, seed);
+                turns, trials, seed);
     }
 
     /**
@@ -56,7 +56,7 @@ public class Fight {
     public static SimResult simulate(Unit attackerUnit, List<Unit> attackerAllies,
                                      Unit defenderUnit, List<Unit> defenderAllies,
                                      TimeOfDay timeOfDay, MoonCycle moonCycle, int turns,
-                                     int attackerHealPct, int defenderHealPct, int trials, long seed) {
+                                     int trials, long seed) {
         Combatant attacker = new Combatant(attackerUnit, true);
         Combatant defender = new Combatant(defenderUnit, false);
         attacker.setAllies(attackerAllies);
@@ -76,7 +76,7 @@ public class Fight {
         TrialRunner runner = new TrialRunner(attacker, defender,
                 TrialRunner.Snapshot.of(attacker, attackerDispelled),
                 TrialRunner.Snapshot.of(defender, defenderDispelled),
-                turns, timeOfDay, attackerHealPct / 100.0, defenderHealPct / 100.0,
+                turns, timeOfDay,
                 new java.util.SplittableRandom(seed));
         double[] dealt = new double[trials];
         double taken = 0, crit = 0, avoid = 0, kills = 0;

@@ -49,6 +49,6 @@ final class Targeting {
     }
 
     static boolean getsThrough(Combatant defender, boolean bypass, Skill... nulls) {
-        return bypass || Arrays.stream(nulls).noneMatch(defender::hasSkill);
+        return bypass || Arrays.stream(nulls).noneMatch(skill -> defender.shared(skill) > 0);
     }
 }

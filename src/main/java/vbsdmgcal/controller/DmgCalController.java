@@ -71,7 +71,7 @@ public class DmgCalController {
     private Button calB;
     @FXML
     private MenuItem saveMenuItem, saveAsMenuItem, saveAllMenuItem;
-    @FXML private Spinner<Integer> numberOfTurnsSpinner, attackerHealSpinner, defenderHealSpinner;
+    @FXML private Spinner<Integer> numberOfTurnsSpinner;
     @FXML
     private Button timeOfDayBtn;
     @FXML
@@ -172,8 +172,6 @@ public class DmgCalController {
         defenderView.setCellFactory(_ -> createUnitCell());
         IconCombo.setup(moonCombo, MoonCycle.NONE, MoonCycle.values(), MoonCycle::getIconPath);
         setupIntSpinner(numberOfTurnsSpinner, MIN_TURNS, MAX_TURNS, 1);
-        setupIntSpinner(attackerHealSpinner, 0, 100, 0);
-        setupIntSpinner(defenderHealSpinner, 0, 100, 0);
         numberOfTurnsSpinner.setEditable(true);
         numberOfTurnsSpinner.getEditor().setTextFormatter(new TextFormatter<>(
                 new IntegerStringConverter(), MIN_TURNS,
@@ -488,8 +486,8 @@ public class DmgCalController {
             Parent root = loader.load();
             TableController tableController = loader.getController();
             tableController.updateDamagePotential(attackerView.getItems(), defenderView.getItems(), timeOfDay,
-                    moonCombo.getValue(), numberOfTurnsSpinner.getValue(),
-                    attackerHealSpinner.getValue(), defenderHealSpinner.getValue());            Stage stage = new Stage();
+                    moonCombo.getValue(), numberOfTurnsSpinner.getValue());
+            Stage stage = new Stage();
             stage.setTitle("Damage Potential Table");
             stage.setScene(new Scene(root));
             stage.showAndWait();

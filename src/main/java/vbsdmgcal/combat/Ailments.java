@@ -15,6 +15,7 @@ final class Ailments {
     private boolean cursed;
     private boolean sealed;
     private boolean dispelled;
+    private boolean revived;
     private int atkDebuff, defDebuff, spdDebuff;
     private int paralysis;
     private boolean turnLostToParalysis;
@@ -29,7 +30,7 @@ final class Ailments {
     void reset(UnitStats dispelledStats) {
         this.dispelledStats = dispelledStats;
         poison = 0;
-        cursed = sealed = dispelled = false;
+        cursed = sealed = dispelled = revived = false;
         atkDebuff = defDebuff = spdDebuff = 0;
         paralysis = freezeRounds = 0;
         turnLostToParalysis = charmed = false;
@@ -115,6 +116,19 @@ final class Ailments {
 
     boolean canHeal() {
         return !cursed && !sealed;
+    }
+
+    // --- revival (once per fight) ---
+    boolean hasRevived() {
+        return revived;
+    }
+
+    void markRevived() {
+        revived = true;
+    }
+
+    void resetRevival() {
+        revived = false;
     }
 
     // --- dispel ---
