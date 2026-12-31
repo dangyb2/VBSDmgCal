@@ -23,13 +23,17 @@ final class StatBuilder {
                 enemy.getCombatStats().add(deduction, deduction, deduction);
             }
         }
-        deduction = -1 * debuffer.getSkills().getSap(Race.ALL);
+        deduction = -1 * (debuffer.getSkills().getSap(Race.ALL)
+                + debuffer.getSkill(Skill.DIVISION_SAP) + debuffer.getSkill(Skill.LEGION_SAP));
         enemy.getCombatStats().add(deduction, deduction, deduction);
 
         // Levels add up across the division first, and are halved once.
         List<Combatant> division = new ArrayList<>(debuffer.getAllies());
         division.add(debuffer);
-        for (Map.Entry<Trait, Integer> entry : totalDominates(division).entrySet()) {
+        Map<Trait, Integer> dominates = totalDominates(division);
+        dominates.merge(Race.ALL,
+                total(division, Skill.DIVISION_DOMINATE) + total(division, Skill.LEGION_DOMINATE), Integer::sum);
+        for (Map.Entry<Trait, Integer> entry : dominates.entrySet()) {
             if (entry.getKey() == Race.ALL || enemy.hasTrait(entry.getKey())) {
                 deduction = (int) (-0.5 * entry.getValue());
                 enemy.getCombatStats().add(deduction, deduction, deduction);
@@ -101,7 +105,10 @@ final class StatBuilder {
                     received(self, Skill.DEFENSE_DOMINATE),
                     received(self, Skill.SPEED_DOMINATE));
             applyTraitDominateBuffs(self);
-            bonus = fromAllies(self, TraitSkillType.BOOST);
+            bonus = received(self, Skill.DIVISION_DOMINATE) + received(self, Skill.LEGION_DOMINATE);
+            self.getCombatStats().add(bonus, bonus, bonus);
+            bonus = fromAllies(self, TraitSkillType.BOOST)
+                    + received(self, Skill.DIVISION_BOOST) + received(self, Skill.LEGION_BOOST);
             self.getCombatStats().add(bonus, bonus, bonus);
             bonus = received(self, Skill.DRAGON_SONG);
             self.getCombatStats().add(bonus, bonus, bonus);
@@ -124,7 +131,8 @@ final class StatBuilder {
                 (int) (self.getCombatStats().getDef() * multiplier),
                 (int) (self.getCombatStats().getSpd() * multiplier));
         if (!dispelled) {
-            int command = fromAllies(self, TraitSkillType.COMMAND);
+            int command = fromAllies(self, TraitSkillType.COMMAND)
+                    + received(self, Skill.DIVISION_COMMAND) + received(self, Skill.LEGION_COMMAND);
             self.getCombatStats().add(
                     (int) (self.getCombatStats().getAtk() * (received(self, Skill.ATTACK_COMMAND) + command) / 100.0),
                     (int) (self.getCombatStats().getDef() * (received(self, Skill.DEFENSE_COMMAND) + command) / 100.0),

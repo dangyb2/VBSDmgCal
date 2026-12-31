@@ -114,17 +114,12 @@ public class GameDataLoader {
             if (name.endsWith("支配")) out.putDominate(trait, power);
             else if (name.endsWith("弱体")) out.putSap(trait, power);
             else if (name.endsWith("特攻")) out.putSlay(trait, power);
-            // 師団 and 軍団 skills are not trait skills, although TraitMapper reads them as ALL.
-            else if (name.endsWith("活性") && !isGroupSkill(name)) out.putBoost(trait, power);
-            else if (name.endsWith("指揮") && !isGroupSkill(name)) out.putCommand(trait, power);
+            else if (name.endsWith("活性")) out.putBoost(trait, power);
+            else if (name.endsWith("指揮")) out.putCommand(trait, power);
             else report.unmappedSkill(name);
             return;
         }
         report.unmappedSkill(name);
-    }
-
-    private static boolean isGroupSkill(String name) {
-        return name.startsWith("師団") || name.startsWith("軍団");
     }
 
     private static <T, R> List<R> loadAll(T[] raw, Function<T, String> nameOf,
