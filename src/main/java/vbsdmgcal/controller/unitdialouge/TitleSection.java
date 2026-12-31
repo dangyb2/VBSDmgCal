@@ -1,6 +1,7 @@
 package vbsdmgcal.controller.unitdialouge;
 
 import vbsdmgcal.model.Medal;
+import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.ui.InfoTooltips;
 import org.controlsfx.control.SearchableComboBox;
 import vbsdmgcal.io.GameDataLoader;
@@ -42,13 +43,14 @@ final class TitleSection {
         bind(prefix, GenericUnit.class, GenericUnit::setPrefix);
         bind(suffix, GenericUnit.class, GenericUnit::setSuffix);
     }
-
     private static String describe(GenericTitle t) {
         String gives = InfoTooltips.describe(t.getStats(), t.getSkills());
+        MoonCycle moon = t.getMoonCycle();
+        if (moon != MoonCycle.NONE)
+            gives = (gives + "\n" + InfoTooltips.MOON_PREFIX + moon.name()).strip();
         Medal medal = t.getMedal(); // null for the "Prefix" and "Suffix" placeholders
         return medal == null ? gives : "Medal: " + medal.name() + "\n" + gives;
     }
-
     private <T, U extends Unit> void bind(SearchableComboBox<T> combo, Class<U> type,
                                           BiConsumer<U, T> setter) {
         combo.valueProperty().addListener((_, _, v) -> {

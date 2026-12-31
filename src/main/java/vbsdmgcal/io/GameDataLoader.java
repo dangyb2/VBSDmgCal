@@ -159,6 +159,7 @@ public class GameDataLoader {
 
         for (TitleDataSetDTO dto : readArray("/data/TitleData.json", TitleDataSetDTO[].class)) {
             try {
+                MoonCycle moon = dto.divine() == null ? MoonCycle.NONE : MoonCycle.fromId(dto.divine());
                 if (isBlank(dto.name())) continue;
                 String id = dto.id() == null ? "" : dto.id();
                 TitleSlot slot = TitleSlot.fromPos(dto.pos());
@@ -172,7 +173,7 @@ public class GameDataLoader {
                     throw new IllegalArgumentException("unknown medal " + dto.medal());
                 }
                 GenericTitle title = new GenericTitle(translate(dto.name()), medal,
-                        statsFrom(dto.status()), skills, slot);
+                        statsFrom(dto.status()),moon, skills, slot);
                 if (isHeroTitleId(id)) {
                     heroTitlePieces.put(id, title);
                 } else {

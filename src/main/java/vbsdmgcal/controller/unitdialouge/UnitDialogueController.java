@@ -103,8 +103,18 @@ public class UnitDialogueController {
     private void onBuildChanged() {
         skillSection.refreshDerived();
         statsSection.refreshStats();
+        refreshMoonCombos();
     }
-
+    private void refreshMoonCombos() {
+        iconCombos.forEach(IconCombo::refresh);
+        boolean lock1 = false, lock2 = false;
+        if (newUnit instanceof GenericUnit g) {
+            lock1 = g.getPrefix().getMoonCycle() != MoonCycle.NONE;
+            lock2 = g.getSuffix().getMoonCycle() != MoonCycle.NONE;
+        }
+        moon1Combo.setDisable(lock1);
+        moon2Combo.setDisable(lock2);
+    }
     private void setupIconButtons() {
         iconCombos.add(IconCombo.bind(unitClassCombo, () -> newUnit, Unit::getUnitClass, Unit::setUnitClass,
                 UnitClass.NONE, UnitClass.values(), UnitClass::getIconPath));
@@ -234,7 +244,7 @@ public class UnitDialogueController {
         skillSection.populate(unit);
         leaderToggle.setSelected(unit.isLeader());
         updateLeaderIcon(unit.isLeader());
-        iconCombos.forEach(IconCombo::refresh);
+        refreshMoonCombos();
         populateAssist(unit);
     }
 

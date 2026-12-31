@@ -9,6 +9,7 @@ public record TitleDataSetDTO(
         int medal,
         int pos,
         List<StatusDTO> status,
+        Integer divine,
         String special,
         SkillDataDTO attach
 ) {}

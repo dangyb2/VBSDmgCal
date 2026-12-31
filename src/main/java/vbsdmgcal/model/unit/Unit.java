@@ -284,6 +284,13 @@ public abstract class Unit {
         res.putAssistSkill(assistSkill);
         return res;
     }
+    public final @NotNull MoonCycle getBaseMoonCycle1() {
+        return moonCycle1;
+    }
+
+    public final @NotNull MoonCycle getBaseMoonCycle2() {
+        return moonCycle2;
+    }
     @Override
     public String toString() {
         return name;

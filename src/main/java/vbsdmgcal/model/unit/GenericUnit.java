@@ -98,7 +98,16 @@ public class GenericUnit extends Unit {
     public @NotNull GenericTitle getTitle() {
         return title;
     }
-
+    @Override
+    public @NotNull MoonCycle getMoonCycle1() {
+        MoonCycle m = prefix.getMoonCycle();
+        return m != MoonCycle.NONE ? m : super.getMoonCycle1();
+    }
+    @Override
+    public @NotNull MoonCycle getMoonCycle2() {
+        MoonCycle m = suffix.getMoonCycle();
+        return m != MoonCycle.NONE ? m : super.getMoonCycle2();
+    }
     @Override
     public boolean hasTitle() {
         return suffix != GenericTitle.NONE_SUFFIX || prefix != GenericTitle.NONE_PREFIX;

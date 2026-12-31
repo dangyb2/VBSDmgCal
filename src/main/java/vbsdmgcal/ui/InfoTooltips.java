@@ -5,19 +5,22 @@ import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
 import vbsdmgcal.model.skill.SkillLoadOut;
 import vbsdmgcal.model.skill.TraitSkillType;
 import vbsdmgcal.model.stats.NonUnitStats;
+import vbsdmgcal.model.trait.MoonCycle;
 
 import java.util.function.Function;
 
 /** Hover text and search for combo boxes of titles and equipment. */
 public final class InfoTooltips {
     private InfoTooltips() {}
-
+    public static final String MOON_PREFIX = "Moon: ";
     public static String describe(NonUnitStats stats, SkillLoadOut skills) {
         StringBuilder b = new StringBuilder();
         if (stats.atk() != 0) b.append("ATK ").append(stats.atk()).append('\n');
@@ -93,9 +96,22 @@ public final class InfoTooltips {
     /** One line of a description, with ATK, DEF and SPD in the main screen's colours. */
     private static Label label(String line) {
         Label label = new Label(line);
+        label.getStyleClass().add("tooltip-line");   // new
         if (line.startsWith("ATK ")) label.getStyleClass().add("stat-atk");
         else if (line.startsWith("DEF ")) label.getStyleClass().add("stat-def");
         else if (line.startsWith("SPD ")) label.getStyleClass().add("stat-spd");
+        if (line.startsWith(MOON_PREFIX)) {
+            MoonCycle moon = MoonCycle.valueOf(line.substring(MOON_PREFIX.length()));
+            Image img = IconCombo.loadIcon(moon.getIconPath());
+            if (img != null) {
+                ImageView icon = new ImageView(img);
+                icon.setFitWidth(16);
+                icon.setFitHeight(16);
+                icon.setPreserveRatio(true);
+                label.setText(null);
+                label.setGraphic(icon);
+            }
+        }
         return label;
     }
 }

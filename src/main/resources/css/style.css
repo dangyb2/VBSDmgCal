@@ -19,7 +19,7 @@
     -source-leader:    #00f0a1;
     -source-title:     #ff0000;
 }
-
+.tooltip-line { -fx-font-size: 13px; }
 /* ---------- Buttons ------------------------------------------------------ */
 .button {
     -fx-background-color: -bg-raised;
