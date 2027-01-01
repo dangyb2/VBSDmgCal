@@ -123,7 +123,7 @@ final class TrialRunner {
         int enemyVamp = vamp(taken, target, attacker);
 
         int targetHpBefore = target.getCombatStats().getHp();
-        int enemyHealed = applyDamageAndLifesteal(target, dealt, enemyVamp);
+        int enemyHealed = applyDamageAndLifeSteal(target, dealt, enemyVamp);
         boolean killed = target.getCombatStats().getHp() <= 0;
         int blastOnAttacker = 0;
         if (killed) {
@@ -135,7 +135,7 @@ final class TrialRunner {
         }
 
         int attackerHpBefore = attacker.getCombatStats().getHp();
-        int attackerHealed = applyDamageAndLifesteal(attacker, taken, attackerVamp);
+        int attackerHealed = applyDamageAndLifeSteal(attacker, taken, attackerVamp);
         boolean countered = attacker.getCombatStats().getHp() <= 0;
         tally.dealt += dealt - enemyHealed;
         tally.taken += taken - attackerHealed;

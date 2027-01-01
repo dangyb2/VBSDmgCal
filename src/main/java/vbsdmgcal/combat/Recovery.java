@@ -20,9 +20,9 @@ final class Recovery {
         return (int) (hp * self.getSkill(Skill.VAMPIRIC_ATTACK) / 100.0);
     }
 
-    static int applyDamageAndLifesteal(Combatant c, int damage, int lifesteal) {
+    static int applyDamageAndLifeSteal(Combatant c, int damage, int lifeSteal) {
         int afterDamage = c.getCombatStats().getHp() - damage;
-        int healed = Math.max(0, Math.min(lifesteal, c.maxHp - afterDamage));
+        int healed = Math.max(0, Math.min(lifeSteal, c.maxHp - afterDamage));
         c.getCombatStats().setHp(afterDamage + healed);
         return healed;
     }
@@ -139,14 +139,12 @@ final class Recovery {
         c.getCombatStats().setHp(Math.min(c.maxHp, hp + (int) (hp * fraction * healingModifier(c) * wisFactor(c) * amplification(c))));
     }
 
-    /** A heal is stronger the more WIS its healer has. */
     static double wisFactor(Combatant healer) {
         return Math.min(MAX_WIS_HEALING, (100 + healer.getCombatStats().getWis()) / 100.0);
     }
 
     static double healingModifier(Combatant combatant) {
-        double physique = 1 - Math.max(combatant.getSkill(Skill.HARDY_PHYSIQUE), combatant.getSkill(Skill.GODLY_PHYSIQUE)) / 100.0;
-        return physique;
+        return 1 - Math.max(combatant.getSkill(Skill.HARDY_PHYSIQUE), combatant.getSkill(Skill.GODLY_PHYSIQUE)) / 100.0;
     }
 
     static int poisonDamage(Combatant c) {
