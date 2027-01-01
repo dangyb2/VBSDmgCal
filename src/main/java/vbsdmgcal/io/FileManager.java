@@ -1,7 +1,6 @@
 package vbsdmgcal.io;
 
 import com.google.gson.*;
-import vbsdmgcal.app.DmgCalApplication;
 import vbsdmgcal.model.unit.Unit;
 
 import java.io.IOException;
@@ -12,7 +11,6 @@ import java.util.List;
 import java.util.UUID;
 
 public final class FileManager {
-    public static final String JSON_EXT = ".unit.json";
 
     private FileManager() {}
 
@@ -120,14 +118,6 @@ public final class FileManager {
         for (UnitRole role : UnitRole.values())
             if (name.equals(role.dir)) return folder.resolveSibling(TEAM_DIR);
         return folder.resolve(TEAM_DIR);
-    }
-
-    public static void saveUnits(List<Unit> units, Path path, Catalog catalog) throws IOException {
-        write(path, UnitSaveIO.toJson(units, catalog));
-    }
-
-    public static List<Unit> loadUnits(Path path, Catalog catalog, LoadReport report) throws IOException {
-        return UnitSaveIO.fromJsonList(read(path), catalog, report);
     }
 
 

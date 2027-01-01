@@ -93,16 +93,16 @@ public class DmgCalController {
     private void showNoUnit() {
         DmgCalApplication.showAlert("No unit selected", "Please select one or more units to save.");
     }
-    private static void setupIntSpinner(Spinner<Integer> spinner, int min, int max, int initial) {
-        spinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(min, max, initial));
+    private static void setupIntSpinner(Spinner<Integer> spinner) {
+        spinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(DmgCalController.MIN_TURNS, DmgCalController.MAX_TURNS, 1));
         spinner.setEditable(true);
         spinner.getEditor().setTextFormatter(new TextFormatter<>(
-                new IntegerStringConverter(), initial,
+                new IntegerStringConverter(), 1,
                 c -> {
                     String next = c.getControlNewText();
                     if (next.isEmpty()) return c;                       // allow clearing mid-edit
                     if (!next.matches("\\d{1,9}")) return null;         // digits only, no overflow
-                    int v = Math.clamp(Long.parseLong(next), min, max);
+                    int v = Math.clamp(Long.parseLong(next), DmgCalController.MIN_TURNS, DmgCalController.MAX_TURNS);
                     String fixed = String.valueOf(v);
                     if (fixed.equals(next)) return c;
                     c.setRange(0, c.getControlText().length());         // replace the whole text
@@ -173,7 +173,7 @@ public class DmgCalController {
         attackerView.setCellFactory(_ -> createUnitCell());
         defenderView.setCellFactory(_ -> createUnitCell());
         IconCombo.setup(moonCombo, MoonCycle.NONE, MoonCycle.values(), MoonCycle::getIconPath);
-        setupIntSpinner(numberOfTurnsSpinner, MIN_TURNS, MAX_TURNS, 1);
+        setupIntSpinner(numberOfTurnsSpinner);
         numberOfTurnsSpinner.setEditable(true);
         numberOfTurnsSpinner.getEditor().setTextFormatter(new TextFormatter<>(
                 new IntegerStringConverter(), MIN_TURNS,

@@ -19,22 +19,6 @@ import static vbsdmgcal.combat.Strikes.isTaunted;
 /** Entry point of the damage calculation: sets up a matchup and aggregates many trials. */
 public class Fight {
     private static final int TRIALS = 10_000;
-
-    public static DamageResult dmgCal(@NotNull Unit attackerUnit, @NotNull Unit defenderUnit,
-                                      @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
-                                      int numberOfTurns) {
-        return dmgCal(attackerUnit, List.of(), defenderUnit, List.of(), timeOfDay, moonCycle,
-                numberOfTurns);
-    }
-
-    public static DamageResult dmgCal(@NotNull Unit attackerUnit, @NotNull List<Unit> attackerAllies,
-                                      @NotNull Unit defenderUnit, @NotNull List<Unit> defenderAllies,
-                                      @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
-                                      int numberOfTurns) {
-        return dmgCal(attackerUnit, attackerAllies, List.of(), defenderUnit, defenderAllies, List.of(),
-                timeOfDay, moonCycle, numberOfTurns);
-    }
-
     public static DamageResult dmgCal(@NotNull Unit attackerUnit, @NotNull List<Unit> attackerAllies,
                                       @NotNull List<List<Unit>> attackerLegion,
                                       @NotNull Unit defenderUnit, @NotNull List<Unit> defenderAllies,
@@ -78,33 +62,6 @@ public class Fight {
         }
     }
 
-    public static SimResult simulate(Unit attackerUnit, Unit defenderUnit, TimeOfDay timeOfDay,
-                                     MoonCycle moonCycle, int turns,
-                                     int trials, long seed) {
-        return simulate(attackerUnit, List.of(), defenderUnit, List.of(), timeOfDay, moonCycle,
-                turns, trials, seed);
-    }
-
-    /**
-     * Same as above, with the rest of each side's division.
-     *
-     * @param attackerAllies up to 5 units, not including the attacker
-     * @param defenderAllies up to 5 units, not including the defender
-     */
-    public static SimResult simulate(Unit attackerUnit, List<Unit> attackerAllies,
-                                     Unit defenderUnit, List<Unit> defenderAllies,
-                                     TimeOfDay timeOfDay, MoonCycle moonCycle, int turns,
-                                     int trials, long seed) {
-        return simulate(attackerUnit, attackerAllies, List.of(), defenderUnit, defenderAllies, List.of(),
-                timeOfDay, moonCycle, turns, trials, seed);
-    }
-
-    /**
-     * Same as above, with each side's whole legion.
-     *
-     * @param attackerLegion the attacker's other two divisions
-     * @param defenderLegion the defender's other two divisions
-     */
     public static SimResult simulate(Unit attackerUnit, List<Unit> attackerAllies, List<List<Unit>> attackerLegion,
                                      Unit defenderUnit, List<Unit> defenderAllies, List<List<Unit>> defenderLegion,
                                      TimeOfDay timeOfDay, MoonCycle moonCycle, int turns,

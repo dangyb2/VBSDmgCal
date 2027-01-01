@@ -8,9 +8,6 @@ import java.util.Objects;
 public class MutableUnitStats {
     private int hp, atk, def, spd, wis;
 
-    public MutableUnitStats() {
-        this(1, 1, 1, 1);}
-
     public MutableUnitStats(@NotNull UnitStats unitStats) {
         Objects.requireNonNull(unitStats);
         set(unitStats);
