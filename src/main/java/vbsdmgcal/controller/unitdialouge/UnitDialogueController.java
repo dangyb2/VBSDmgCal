@@ -1,19 +1,12 @@
 package vbsdmgcal.controller.unitdialouge;
 
-import javafx.scene.control.CheckBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.TextField;
-import javafx.scene.control.ToggleButton;
+import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
@@ -22,18 +15,17 @@ import vbsdmgcal.app.DmgCalApplication;
 import vbsdmgcal.controller.DmgCalController;
 import vbsdmgcal.controller.RaceDialogueController;
 import vbsdmgcal.io.GameDataLoader;
-import vbsdmgcal.model.trait.MoonCycle;
-import vbsdmgcal.model.trait.UnitClass;
 import vbsdmgcal.model.equipment.Equipment;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.title.GenericTitle;
 import vbsdmgcal.model.title.HeroTitle;
+import vbsdmgcal.model.trait.MoonCycle;
+import vbsdmgcal.model.trait.UnitClass;
 import vbsdmgcal.model.unit.GenericUnit;
 import vbsdmgcal.model.unit.HeroUnit;
 import vbsdmgcal.model.unit.Unit;
 import vbsdmgcal.model.unit.UnitTemplate;
 import vbsdmgcal.ui.IconCombo;
-import vbsdmgcal.util.ComboUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,8 +41,6 @@ public class UnitDialogueController {
             levelField, loyaltyField, valorField, costField, addSkillValueField;
     @FXML
     private Button addSkillBtn;
-    @FXML
-    private HBox hpRow;
     @FXML
     private SearchableComboBox<HeroTitle> heroTitleCombo;
     @FXML
@@ -84,8 +74,6 @@ public class UnitDialogueController {
     private List<TeamSection> divisionSections = List.of();   // own division first
     private Consumer<Unit> teammateDone;          // set only while editing a teammate
 
-    // ── setup ────────────────────────────────────────────────────────────────
-
     public void setup(boolean isAttacker) {
         this.isAttacker = isAttacker;
         statsSection = new StatsSection(hpField, atkField, defField, spdField, wisField,
@@ -101,6 +89,9 @@ public class UnitDialogueController {
         wisField.textProperty().addListener((_, _, _) -> updateDivisionWis());
         assistCheck.selectedProperty().addListener((_, _, sel) -> {
             if (!populating && newUnit != null) newUnit.setAssisting(sel);
+        });
+        nameField.textProperty().addListener((_, _, _) -> {
+            if (teamSection != null) teamSection.refresh();
         });
     }
 
@@ -119,8 +110,10 @@ public class UnitDialogueController {
     private void onBuildChanged() {
         skillSection.refreshDerived();
         statsSection.refreshStats();
+        if (teamSection != null) teamSection.refresh();
         refreshMoonCombos();
     }
+
     private void refreshMoonCombos() {
         iconCombos.forEach(IconCombo::refresh);
         boolean lock1 = false, lock2 = false;
@@ -131,6 +124,7 @@ public class UnitDialogueController {
         moon1Combo.setDisable(lock1);
         moon2Combo.setDisable(lock2);
     }
+
     private void setupIconButtons() {
         iconCombos.add(IconCombo.bind(unitClassCombo, () -> newUnit, Unit::getUnitClass, Unit::setUnitClass,
                 UnitClass.NONE, UnitClass.values(), UnitClass::getIconPath));
@@ -194,8 +188,9 @@ public class UnitDialogueController {
 
     private void applyTemplate(UnitTemplate template) {
         newUnit = template.isHero() ? new HeroUnit(template) : new GenericUnit(template);
-
         populateFrom(newUnit, dmgCalController);
+        if (teamSection != null) teamSection.refresh();
+
     }
 
     public void open(Unit oldUnit, Unit newUnit, DmgCalController controller, boolean editingExisting) {
@@ -209,22 +204,28 @@ public class UnitDialogueController {
         showTeam(oldUnit.getTeammates(), oldUnit.getOtherDivisions());
     }
 
-    /** Replaces the legion shown in the dialog. It is applied only if the dialog is confirmed. */
+    /**
+     * Replaces the legion shown in the dialog. It is applied only if the dialog is confirmed.
+     */
     public void showTeam(List<Unit> team, List<List<Unit>> others) {
         List<TeamSection> sections = new ArrayList<>();
         TabPane tabs = new TabPane();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        var tabWidth = tabs.widthProperty().divide(3).subtract(20);
+        tabs.tabMinWidthProperty().bind(tabWidth);
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         for (int i = 0; i < 3; i++) {
             VBox box = new VBox(6);
             boolean own = i == 0;
-            sections.add(new TeamSection(box, own ? "Teammates" : "Members",
+            sections.add(new TeamSection(box, "Members",
                     own ? Unit.MAX_TEAMMATES : Unit.MAX_TEAMMATES + 1,
                     oldUnit, own ? team : others.get(i - 1), isAttacker, dmgCalController,
                     () -> sections.stream().flatMap(s -> s.teammates().stream()).toList(),
                     own ? this::makeMain : null,
                     leaderToggle.selectedProperty(), assistCheck.selectedProperty(),
-                    own ? () -> newUnit.totalStats().wis() : () -> 0));
-            tabs.getTabs().add(new Tab("Div " + (i + 1), box));
+                    own ? () -> newUnit.totalStats().wis() : () -> 0,
+                    () -> newUnit, nameField::getText));
+            tabs.getTabs().add(new Tab(own ? "Current Division" : "Ally Division", box));
         }
         VBox.setVgrow(tabs, Priority.ALWAYS);
         teamBox.getChildren().setAll(tabs);
@@ -234,7 +235,9 @@ public class UnitDialogueController {
         updateDivisionWis();
     }
 
-    /** Edits a teammate: no teammates column, and the result goes to {@code done}. */
+    /**
+     * Edits a teammate: no teammates column, and the result goes to {@code done}.
+     */
     public void openTeammate(Unit copy, DmgCalController controller, Consumer<Unit> done) {
         saveAsCopyBtn.setVisible(false);
         saveAsCopyBtn.setManaged(false);
@@ -337,7 +340,9 @@ public class UnitDialogueController {
         dmgCalController.unitUpdated(oldUnit, newUnit, isAttacker);
     }
 
-    /** Saves this dialog, then opens the teammate with this unit and the others as its team. */
+    /**
+     * Saves this dialog, then opens the teammate with this unit and the others as its team.
+     */
     private void makeMain(Unit teammate) {
         if (!commitEdits()) return;
         apply();
@@ -351,7 +356,9 @@ public class UnitDialogueController {
         Platform.runLater(() -> controller.openAsMain(teammate, team, others, isAttacker));
     }
 
-    /** Keeps the original unit and adds the edited one beside it. */
+    /**
+     * Keeps the original unit and adds the edited one beside it.
+     */
     @FXML
     private void onSaveAsCopyClicked() {
         if (!commitEdits()) return;
@@ -362,7 +369,9 @@ public class UnitDialogueController {
         closeDialog();
     }
 
-    /** Writes the form into {@code newUnit}; false (after telling the user) if it is invalid. */
+    /**
+     * Writes the form into {@code newUnit}; false (after telling the user) if it is invalid.
+     */
     private boolean commitEdits() {
         statsSection.commitAll();                     // in case a field still has focus
         if (nameField.getText().isEmpty()) {

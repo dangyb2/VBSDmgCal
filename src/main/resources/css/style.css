@@ -99,14 +99,20 @@
     -fx-border-color: transparent transparent -border transparent;
     -fx-border-width: 0 0 1 0;
 }
-
+.leader-star {
+-fx-font-size: 12px;
+    -fx-text-fill: #ffea00;
+    -fx-font-weight: bold;
+}
 .unit-name {
     -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-text-fill: -text;
 }
 .unit-name.source-leader { -fx-text-fill: -source-leader; }
-
+.unit-name.source-assist {
+    -fx-text-fill: -source-assist;
+}
 .loadout-text {
     -fx-font-size: 12px;
     -fx-font-weight: bold;
@@ -138,7 +144,9 @@
 .search-label {
     -fx-font-weight: bold;
 }
-
+.tab-pane .tab-header-area .tab .tab-label {
+    -fx-alignment: CENTER;
+}
 .table-view {
     -fx-border-color: -border;
     -fx-background-radius: 4;

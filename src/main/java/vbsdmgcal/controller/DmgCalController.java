@@ -5,6 +5,7 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.geometry.Pos;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
 import javafx.fxml.FXML;
@@ -25,6 +26,7 @@ import javafx.stage.Window;
 import javafx.util.converter.IntegerStringConverter;
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.app.DmgCalApplication;
+import vbsdmgcal.combat.Assists;
 import vbsdmgcal.model.skill.AssistSkillInstance;
 import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.TimeOfDay;
@@ -196,6 +198,16 @@ public class DmgCalController {
             stage.centerOnScreen();
         });
     }
+    private static Unit findAssistingUnit(Unit unit) {
+        if (unit.isAssisting()) return unit;
+        for (Unit mate : unit.getTeammates()) {
+            if (mate.isAssisting()) return mate;
+        }
+        for (Unit member : unit.getLegionMembers()) {
+            if (member.isAssisting()) return member;
+        }
+        return null;
+    }
     private ListCell<Unit> createUnitCell() {
         return new ListCell<>() {
             { getStyleClass().add("unit-cell"); }
@@ -208,10 +220,23 @@ public class DmgCalController {
                     setGraphic(null);
                     return;
                 }
+
+                HBox header = new HBox(4);
+                header.setAlignment(Pos.CENTER_LEFT);
+
+                if (unit.isLeader()) {
+                    Label star = new Label("★");
+                    star.getStyleClass().add("leader-star");
+                    header.getChildren().add(star);
+                }
+
                 Label name = new Label(unit.getName());
                 name.getStyleClass().add("unit-name");
-                if (unit.isLeader())
-                    name.getStyleClass().add(SourceStyle.of(SkillSource.LEADER));
+                if (unit.isAssisting()) {
+                    name.getStyleClass().add("source-assist");
+                }
+                header.getChildren().add(name);
+
                 TextFlow loadout = new TextFlow();
                 int teammates = unit.getTeammates().size();
                 int legion = unit.getLegionMembers().size();
@@ -232,17 +257,38 @@ public class DmgCalController {
                 for (Equipment equipment : unit.getEquips())
                     if (!equipment.isNone())
                         addSegment(loadout, equipment.name(), SkillSource.EQUIPMENT);
-                AssistSkillInstance assist = unit.getAssistSkill();
-                if (!assist.isNone())
-                    addAssistSegment(loadout, assist.getSkill() + " " + assist.getLevel());
-                VBox info = new VBox(3, name, getStatsBox(unit), loadout);
+
+                Unit assistingUnit = findAssistingUnit(unit);
+                if (assistingUnit != null) {
+                    AssistSkillInstance assist = assistingUnit.getAssistSkill();
+                    if (!assist.isNone()) {
+                        int value = assist.getCap() <= 1
+                                ? assist.getLevel()
+                                : Assists.value(assist, divisionWis(unit, assistingUnit));
+                        addAssistSegment(loadout, assist.getSkill() + " " + value);
+                    }
+                }
+
+                VBox info = new VBox(3, header, getStatsBox(unit), loadout);
                 info.prefWidthProperty().bind(widthProperty().subtract(20));
                 setGraphic(info);
                 setText(null);
             }
         };
     }
-    private static void addAssistSegment(TextFlow flow, String text) {
+    private static int divisionWis(Unit main, Unit assistingUnit) {
+        if (assistingUnit == main || main.getTeammates().contains(assistingUnit)) {
+            return main.totalStats().wis() + Assists.totalWis(main.getTeammates());
+        }
+        for (List<Unit> div : main.getOtherDivisions()) {
+            if (div.contains(assistingUnit)) {
+                return Assists.totalWis(div);
+            }
+        }
+        return 0;
+    }
+
+    public static void addAssistSegment(TextFlow flow, String text) {
         if (!flow.getChildren().isEmpty()) {
             Text sep = new Text(" · ");
             sep.getStyleClass().add("loadout-sep");

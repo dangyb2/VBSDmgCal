@@ -7,7 +7,7 @@
       fx:controller="vbsdmgcal.controller.unitdialouge.UnitDialogueController"
       styleClass="unit-dialog"
       stylesheets="@../css/style.css"
-      prefWidth="1060" prefHeight="600">
+      prefWidth="1080" prefHeight="680">
 
 
     <VBox minWidth="320" prefWidth="320" maxWidth="320" styleClass="sidebar">
@@ -31,51 +31,36 @@
                         <ComboBox fx:id="moon1Combo" prefWidth="25" minWidth="25"/>
                         <ComboBox fx:id="moon2Combo" prefWidth="25" minWidth="25"/>
                     </HBox>
-                    <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="Name" minWidth="52" prefWidth="52" styleClass="field-label, unit-field"/>
-                        <TextField fx:id="nameField" promptText="Name"
-                                   HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    </HBox>
-                    <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="Level" minWidth="52" prefWidth="52" styleClass="field-label, unit-field"/>
-                        <TextField fx:id="levelField" promptText="1" prefWidth="60"/>
-                        <Label text="HP" minWidth="52" prefWidth="52" styleClass="field-label, unit-field, stat-hp"/>
-                        <TextField fx:id="hpField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
-                                   maxWidth="Infinity"/>
-                    </HBox>
-                    <HBox fx:id="hpRow" alignment="CENTER_LEFT" spacing="8">
-                        <Label text="ATK" minWidth="36" prefWidth="36" styleClass="field-label, unit-field, stat-atk"/>
-                        <TextField fx:id="atkField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
-                                   maxWidth="Infinity"/>
-                        <Label text="DEF" minWidth="52" prefWidth="52" styleClass="field-label, unit-field, stat-def"/>
-                        <TextField fx:id="defField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
-                                   maxWidth="Infinity"/>
-                    </HBox>
-
-                    <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="SPD" minWidth="36" prefWidth="36" styleClass="field-label, unit-field, stat-spd"/>
-                        <TextField fx:id="spdField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
-                                   maxWidth="Infinity"/>
-                        <Label text="WIS" minWidth="52" prefWidth="52" styleClass="field-label, unit-field, stat-wis"/>
-                        <TextField fx:id="wisField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
-                                   maxWidth="Infinity"/>
-                    </HBox>
-                    <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="EXP" minWidth="52" prefWidth="52" styleClass="field-label, unit-field"/>
-                        <TextField fx:id="expField" promptText="0" prefWidth="60" HBox.hgrow="ALWAYS"
-                                   maxWidth="Infinity"/>
-                        <Label text="Loyalty" minWidth="52" prefWidth="52" styleClass="field-label, unit-field"/>
-                        <TextField fx:id="loyaltyField" promptText="0" prefWidth="60"
-                                   HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    </HBox>
-                    <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="Valor" minWidth="52" prefWidth="52" styleClass="field-label, unit-field"/>
-                        <TextField fx:id="valorField" promptText="25" prefWidth="60"
-                                   HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                        <Label text="Cost" minWidth="36" prefWidth="36" styleClass="field-label, unit-field"/>
-                        <TextField fx:id="costField" promptText="1" prefWidth="60"
-                                   HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    </HBox>
+                    <GridPane hgap="8" vgap="7">
+                        <columnConstraints>
+                            <ColumnConstraints minWidth="52" prefWidth="52" maxWidth="52" halignment="RIGHT"/>
+                            <ColumnConstraints prefWidth="60" hgrow="ALWAYS"/>
+                            <ColumnConstraints minWidth="52" prefWidth="52" maxWidth="52" halignment="RIGHT"/>
+                            <ColumnConstraints prefWidth="60" hgrow="ALWAYS"/>
+                        </columnConstraints>
+                        <Label text="Name" styleClass="field-label, unit-field" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                        <TextField fx:id="nameField" promptText="Name" prefWidth="60" GridPane.columnIndex="1" GridPane.rowIndex="0" GridPane.columnSpan="3"/>
+                        <Label text="Level" styleClass="field-label, unit-field" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                        <TextField fx:id="levelField" promptText="1" prefWidth="60" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                        <Label text="HP" styleClass="field-label, unit-field, stat-hp" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+                        <TextField fx:id="hpField" promptText="1" prefWidth="60" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+                        <Label text="ATK" styleClass="field-label, unit-field, stat-atk" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                        <TextField fx:id="atkField" promptText="1" prefWidth="60" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                        <Label text="DEF" styleClass="field-label, unit-field, stat-def" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
+                        <TextField fx:id="defField" promptText="1" prefWidth="60" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
+                        <Label text="SPD" styleClass="field-label, unit-field, stat-spd" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+                        <TextField fx:id="spdField" promptText="1" prefWidth="60" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                        <Label text="WIS" styleClass="field-label, unit-field, stat-wis" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
+                        <TextField fx:id="wisField" promptText="1" prefWidth="60" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
+                        <Label text="EXP" styleClass="field-label, unit-field" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
+                        <TextField fx:id="expField" promptText="0" prefWidth="60" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                        <Label text="Loyalty" styleClass="field-label, unit-field" GridPane.columnIndex="2" GridPane.rowIndex="4"/>
+                        <TextField fx:id="loyaltyField" promptText="0" prefWidth="60" GridPane.columnIndex="3" GridPane.rowIndex="4"/>
+                        <Label text="Valor" styleClass="field-label, unit-field" GridPane.columnIndex="0" GridPane.rowIndex="5"/>
+                        <TextField fx:id="valorField" promptText="25" prefWidth="60" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+                        <Label text="Cost" styleClass="field-label, unit-field" GridPane.columnIndex="2" GridPane.rowIndex="5"/>
+                        <TextField fx:id="costField" promptText="1" prefWidth="60" GridPane.columnIndex="3" GridPane.rowIndex="5"/>
+                    </GridPane>
                 </VBox>
 
                 <VBox styleClass="section" spacing="7">
@@ -134,7 +119,7 @@
             <VBox fx:id="skillBox" styleClass="skill-box"/>
         </ScrollPane>
     </VBox>
-    <VBox fx:id="teamBox" minWidth="260" prefWidth="260" maxWidth="260" spacing="8"
+    <VBox fx:id="teamBox" minWidth="400" prefWidth="400" maxWidth="400" spacing="8"
           style="-fx-padding: 10;" styleClass="sidebar"/>
 
 </HBox>

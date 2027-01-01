@@ -14,3 +14,5 @@ Attackers/
 Defenders/
 /build.ps1
 /tools/trim_data.py
+/data-raw
+
