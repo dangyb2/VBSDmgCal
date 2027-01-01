@@ -154,7 +154,6 @@ final class StatBuilder {
             self.getCombatStats().add(bonus, bonus, bonus);
         }
         double multiplier = self.getSkill(Skill.BERSERK) / 100.0;
-        if(multiplier>0) self.getCombatStats().setWis(1);
         self.getCombatStats().add(
                 (int) (self.getCombatStats().getAtk() * multiplier),
                 (int) (self.getCombatStats().getDef() * multiplier),
@@ -183,6 +182,8 @@ final class StatBuilder {
                 (int) (self.getCombatStats().getAtk() * modifier),
                 (int) (self.getCombatStats().getDef() * modifier),
                 (int) (self.getCombatStats().getSpd() * modifier));
+        if (self.hasSkill(Skill.BERSERK))
+            self.getCombatStats().setWis(1);
         if (timeOfDay == TimeOfDay.NONE) return;
         double sunWorship = dispelled ? 0 : self.getSkill(Skill.SUN_WORSHIP) / 100.0;
         double nocturnal = dispelled ? 0 : self.getSkill(Skill.NOCTURNAL) / 100.0;
@@ -200,10 +201,14 @@ final class StatBuilder {
                 nightDebuff = 0.5;
             modifier = (1 + nocturnal - sunWorship);
         }
+        long percent = Math.round((modifier - 1) * 100); // Sun Worship / Nocturnal change
         self.getCombatStats().set(
                 (int) (self.getCombatStats().getAtk() * modifier),
                 (int) (self.getCombatStats().getDef() * modifier * nightDebuff),
                 (int) (self.getCombatStats().getSpd() * modifier));
-
+        self.getCombatStats().addWis((int) (self.getCombatStats().getWis() * percent / 400));
+        if (self.hasSkill(Skill.BERSERK))
+            self.getCombatStats().setWis(1);
     }
+
 }
