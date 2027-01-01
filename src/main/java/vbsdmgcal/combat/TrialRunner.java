@@ -183,21 +183,11 @@ final class TrialRunner {
         if (tally.wildFangProcs < MAX_WILD_FANG_PROCS) tally.wildFangProcs++;
     }
 
-    /** Poison and healing resolve together (see Recovery.endOfRound). */
     private void endRound(List<Combatant> enemies, Tally tally) {
         Combatant defender = enemies.getFirst();
         tally.taken += endOfRound(attacker, defender, timeOfDay);
-        if (attacker.getCombatStats().getHp() <= 0 && !tryRevive(attacker)) {
-            tally.dead = true;
-            return;
-        }
         for (Combatant enemy : enemies) {
             tally.dealt += endOfRound(enemy, attacker, timeOfDay);
-            if (enemy.getCombatStats().getHp() <= 0) {
-                int procsBefore = tally.wildFangProcs;
-                recordKill(enemy, tally);
-                if (tally.wildFangProcs > procsBefore) gainStatsFromSkill(attacker, Skill.WILD_FANG);
-            }
             gainStatsFromSkill(enemy, Skill.EVOLVE);
         }
         tally.evolveStacks++;

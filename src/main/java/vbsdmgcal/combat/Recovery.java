@@ -33,6 +33,8 @@ final class Recovery {
         int damage = poisonDamage(c) + freezeDamage(c);
         endTurnHeal(c, opponent, time);
         int healed = stats.getHp() - hpBefore;
+        // Poison and freeze never take a unit below 1 HP.
+        damage = Math.min(damage, Math.max(0, stats.getHp() - 1));
         if (damage > 0) {
             stats.setHp(stats.getHp() - damage);
         }
