@@ -18,8 +18,6 @@ public record UnitStats(int hp, int atk, int def, int spd, int wis) {
 
     }
     public MutableUnitStats toMutableUnitStats() {
-        MutableUnitStats out = new MutableUnitStats(hp, atk, def, spd);
-        out.setWis(wis);
-        return out;
+        return new MutableUnitStats(hp, atk, def, spd, wis);
     }
 }

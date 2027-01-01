@@ -13,16 +13,15 @@ public class MutableUnitStats {
         set(unitStats);
     }
 
-    public MutableUnitStats(int hp, int atk, int def, int spd) {
+    public MutableUnitStats(int hp, int atk, int def, int spd, int wis) {
         setHp(hp);
         setAtk(atk);
         setDef(def);
         setSpd(spd);
+        setWis(wis);
     }
     public MutableUnitStats copy() {
-        MutableUnitStats out = new MutableUnitStats(hp, atk, def, spd);
-        out.setWis(wis);
-        return out;
+        return new MutableUnitStats(hp, atk, def, spd, wis);
     }
     public void set(int hp, int atk, int def, int spd) {
         setHp(hp);

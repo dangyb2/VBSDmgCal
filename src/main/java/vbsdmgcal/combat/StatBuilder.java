@@ -154,7 +154,7 @@ final class StatBuilder {
             self.getCombatStats().add(bonus, bonus, bonus);
         }
         double multiplier = self.getSkill(Skill.BERSERK) / 100.0;
-        self.getCombatStats().addWis((int) (self.getCombatStats().getWis() * multiplier / 4));
+        if(multiplier>0) self.getCombatStats().setWis(1);
         self.getCombatStats().add(
                 (int) (self.getCombatStats().getAtk() * multiplier),
                 (int) (self.getCombatStats().getDef() * multiplier),
