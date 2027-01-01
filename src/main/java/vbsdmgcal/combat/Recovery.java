@@ -116,8 +116,7 @@ final class Recovery {
         if (Strikes.isRanged(killer, dying) || killer.hasTrait(Race.FIRE) || killer.hasTrait(Race.SUPREME)) {
             damage /= 2;
         }
-        // Ward and Godly Physique add up; each Barrier in the division then multiplies.
-        int own = killer.getSkill(Skill.SELF_DESTRUCT_WARD) + killer.getSkill(Skill.GODLY_PHYSIQUE);
+        int own = killer.getSkill(Skill.SELF_DESTRUCT_WARD) + killer.getSkill(Skill.HARDY_PHYSIQUE);
         damage *= 1 - Math.min(100, own) / 100.0;
         for (Combatant member : killer.division()) {
             damage *= 1 - Math.min(100, member.getSkill(Skill.SELF_DESTRUCT_BARRIER)) / 100.0;
