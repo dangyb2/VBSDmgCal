@@ -93,6 +93,12 @@ public final class SkillLoadOut {
         putToMap(normalSkills, assistSkill.getSkill(), assistSkill.getLevel(), false);
     }
 
+    /** Adds levels granted by assisting units; they take no skill slot. */
+    public void addGranted(Map<Skill, Integer> granted) {
+        granted.forEach((skill, level) ->
+                normalSkills.merge(skill, level, (a, b) -> Math.min(skill.cap, a + b)));
+    }
+
     public void removeNormalSkillsIf(Predicate<Skill> filter) {
         normalSkills.keySet().removeIf(filter);
     }

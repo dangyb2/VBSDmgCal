@@ -43,6 +43,10 @@ public class SkillMapper {
             case "巨人狩り" -> Skill.GIANT_SLAY;
             case "反撃耐性" -> Skill.COUNTER_RESIST;
             case "反撃倍加" -> Skill.COUNTER_AMP;
+            case "知力布陣" -> Skill.WISDOM_FORMATION;
+            case "知力指揮" -> Skill.WISDOM_COMMAND;
+            case "知力弱体" -> Skill.WISDOM_SAP;
+            case "知力支配" -> Skill.WISDOM_DOMINATE;
             case "攻撃布陣" -> Skill.ATTACK_FORMATION;
             case "速度布陣" -> Skill.SPEED_FORMATION;
             case "防御布陣" -> Skill.DEFENSE_FORMATION;

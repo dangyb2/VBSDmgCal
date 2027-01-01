@@ -1,7 +1,7 @@
 package vbsdmgcal.model.stats;
 
 public class UnitStatsModifier {
-    private int hp,atk,def,spd;
+    private int hp,atk,def,spd,wis;
 
     public UnitStatsModifier() {}
 
@@ -10,6 +10,14 @@ public class UnitStatsModifier {
         this.atk=atk;
         this.def=def;
         this.spd=spd;
+    }
+
+    public int getWis() {
+        return wis;
+    }
+
+    public void setWis(int wis) {
+        this.wis = wis;
     }
 
     public int getHp() {

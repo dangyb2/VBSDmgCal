@@ -18,6 +18,7 @@
     -source-equipment: #dc8e00;
     -source-leader:    #00f0a1;
     -source-title:     #ff0000;
+    -source-assist:    #f000f0;
 }
 .tooltip-line { -fx-font-size: 13px; }
 /* ---------- Buttons ------------------------------------------------------ */
@@ -110,7 +111,7 @@
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
-.loadout-text.source-assist { -fx-fill:#f000f0 -source-assist; }
+.loadout-text.source-assist { -fx-fill: -source-assist; }
 .loadout-text.source-title     { -fx-fill: -source-title; }
 .loadout-text.source-equipment { -fx-fill: -source-equipment; }
 
@@ -127,6 +128,7 @@
 .stat-atk { -fx-text-fill: #ff0000; }
 .stat-def { -fx-text-fill: #ff8200; }
 .stat-spd { -fx-text-fill: #00fda9; }
+.stat-wis { -fx-text-fill: #00aef7; }
 
 .bottom-bar {
     -fx-padding: 10 12 10 12;
@@ -206,6 +208,7 @@
 .skill-name.source-equipment { -fx-text-fill: -source-equipment; }
 .skill-name.source-leader    { -fx-text-fill: -source-leader; }
 .skill-name.source-title     { -fx-text-fill: -source-title; }
+.skill-name.source-assist    { -fx-text-fill: -source-assist; }
 
 /* Inactive (value 0) */
 .skill-line:inactive {

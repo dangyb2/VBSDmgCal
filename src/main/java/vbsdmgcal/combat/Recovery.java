@@ -7,6 +7,8 @@ import vbsdmgcal.model.trait.Race;
 
 /** HP changes, end-of-round effects and in-fight stat gains. */
 final class Recovery {
+    private static final double MAX_WIS_HEALING = 1.5;
+
     static int vamp(double dealt, Combatant self, Combatant opponent) {
         if (dealt <= 0 || self.getCombatStats().getHp() <= 0
                 || !self.getAilments().canHeal()
@@ -61,11 +63,13 @@ final class Recovery {
         boolean demonOrUndead = undead || c.hasTrait(Race.DEMON);
         double total = 0;
         for (Combatant owner : c.division()) {
-            int level = owner.getSkill(Skill.EQUITABLE_HEAL) + owner.getSkill(Skill.LEGION_HEAL)
-                    + owner.getSkill(Skill.GOURMAND);
+            int level = owner.getSkill(Skill.EQUITABLE_HEAL) + owner.getSkill(Skill.GOURMAND);
             if (!undead) level += owner.getSkill(Skill.DIVISION_HEAL);
             if (demonOrUndead) level += owner.getSkill(Skill.DEMON_MEDIC);
-            total += (owner == c ? ownHp : owner.maxHp) * level / 100.0;
+            total += (owner == c ? ownHp : owner.maxHp) * level / 100.0 * wisFactor(owner);
+        }
+        for (Combatant owner : c.legion()) {
+            total += (owner == c ? ownHp : owner.maxHp) * owner.getSkill(Skill.LEGION_HEAL) / 100.0 * wisFactor(owner);
         }
         if (total <= 0) return;
         int hp = c.getCombatStats().getHp();
@@ -127,17 +131,23 @@ final class Recovery {
         if (hp > maxHP) {
             return;
         }
-        c.getCombatStats().setHp(Math.min(maxHP, hp + (int) (c.maxHp * fraction * healingModifier(c))));
+        c.getCombatStats().setHp(Math.min(maxHP, hp + (int) (c.maxHp * fraction * healingModifier(c) * wisFactor(c))));
     }
 
     static void heal(Combatant c, double fraction) {
         if (fraction <= 0) return;
         int hp = c.getCombatStats().getHp();
-        c.getCombatStats().setHp(Math.min(c.maxHp, hp + (int) (hp * fraction * healingModifier(c) * amplification(c))));
+        c.getCombatStats().setHp(Math.min(c.maxHp, hp + (int) (hp * fraction * healingModifier(c) * wisFactor(c) * amplification(c))));
+    }
+
+    /** A heal is stronger the more WIS its healer has. */
+    static double wisFactor(Combatant healer) {
+        return Math.min(MAX_WIS_HEALING, (100 + healer.getCombatStats().getWis()) / 100.0);
     }
 
     static double healingModifier(Combatant combatant) {
-        return 1 - Math.max(combatant.getSkill(Skill.HARDY_PHYSIQUE), combatant.getSkill(Skill.GODLY_PHYSIQUE)) / 100.0;
+        double physique = 1 - Math.max(combatant.getSkill(Skill.HARDY_PHYSIQUE), combatant.getSkill(Skill.GODLY_PHYSIQUE)) / 100.0;
+        return physique;
     }
 
     static int poisonDamage(Combatant c) {

@@ -15,5 +15,6 @@ public record UnitDataSetDTO(
         StatBaseDTO basic,
         List<SkillDataDTO> skillBase,
         List<SkillDataDTO> leader,
+        List<SkillDataDTO> assist,
         List<Integer> equipID
 ) {}

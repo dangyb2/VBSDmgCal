@@ -136,6 +136,7 @@ final class AilmentEffects {
         UnitStats base = state.dispelledStats();
         MutableUnitStats stats = target.getCombatStats();
         stats.set(base.atk(), base.def(), base.spd());
+        stats.setWis(base.wis());
         if (state.isCursed()) scaleStats(stats);
         stats.add(-state.atkDebuff(), -state.defDebuff(), -state.spdDebuff());
     }

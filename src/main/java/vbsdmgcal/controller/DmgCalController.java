@@ -214,6 +214,13 @@ public class DmgCalController {
                     name.getStyleClass().add(SourceStyle.of(SkillSource.LEADER));
                 TextFlow loadout = new TextFlow();
                 int teammates = unit.getTeammates().size();
+                int legion = unit.getLegionMembers().size();
+                if (legion > 0) {
+                    Text others = new Text(" +" + legion + " in other divisions ");
+                    others.getStyleClass().add("loadout-text");
+                    others.setStyle("-fx-fill: #8fc7ff;");
+                    loadout.getChildren().add(others);
+                }
                 if (teammates > 0) {
                     Text team = new Text("+" + teammates + (teammates == 1 ? " teammate" : " teammates"));
                     team.getStyleClass().add("loadout-text");
@@ -318,7 +325,8 @@ public class DmgCalController {
                 statLabel("HP " + stats.hp() + " · ", "stat-hp"),
                 statLabel("ATK " + stats.atk() + " · ", "stat-atk"),
                 statLabel("DEF " + stats.def() + " · ", "stat-def"),
-                statLabel("SPD " + stats.spd(), "stat-spd"));
+                statLabel("SPD " + stats.spd() + " · ", "stat-spd"),
+                statLabel("WIS " + stats.wis(), "stat-wis"));
     }
 
     private static Label statLabel(String text, String colorClass) {
@@ -421,7 +429,12 @@ public class DmgCalController {
         }
         for (ObservableList<Unit> list : List.of(attackerList, defenderList))
             for (Unit u : list)
+            {
                 u.setTeammates(u.getTeammates().stream().map(t -> t == oldUnit ? newUnit : t).toList());
+                u.setOtherDivisions(u.getOtherDivisions().stream()
+                        .map(d -> d.stream().map(t -> t == oldUnit ? newUnit : t).toList())
+                        .toList());
+            }
         attackerView.refresh();
         defenderView.refresh();
     }
@@ -434,12 +447,18 @@ public class DmgCalController {
         Map<String, Unit> bySaveId = new HashMap<>();
         for (Unit u : list)
             if (u.getSaveId() != null) bySaveId.putIfAbsent(u.getSaveId(), u);
-        for (Unit u : list)
-            u.setTeammates(u.getTeammates().stream()
-                    .map(t -> t.getSaveId() == null ? t : bySaveId.computeIfAbsent(t.getSaveId(), _ -> t))
-                    .filter(t -> t != u)
-                    .distinct()
-                    .toList());
+        for (Unit u : list) {
+            u.setTeammates(linked(u, u.getTeammates(), bySaveId));
+            u.setOtherDivisions(u.getOtherDivisions().stream().map(d -> linked(u, d, bySaveId)).toList());
+        }
+    }
+
+    private static List<Unit> linked(Unit owner, List<Unit> members, Map<String, Unit> bySaveId) {
+        return members.stream()
+                .map(t -> t.getSaveId() == null ? t : bySaveId.computeIfAbsent(t.getSaveId(), _ -> t))
+                .filter(t -> t != owner)
+                .distinct()
+                .toList();
     }
 
     /** Gives each unit all the others as teammates. */
@@ -469,6 +488,7 @@ public class DmgCalController {
             try {
                 Unit teammate = FileManager.loadUnit(f.toPath(), catalog, report);
                 teammate.setTeammates(List.of());
+                teammate.setOtherDivisions(List.of(List.of(), List.of()));
                 units.add(teammate);
             } catch (IOException | RuntimeException e) {
                 report.error("file", f.getName(), e);
@@ -660,23 +680,23 @@ public class DmgCalController {
     }
 
     private void showDialog(Unit oldUnit, boolean isAttacker) {
-        showDialog(oldUnit, null, isAttacker);
+        showDialog(oldUnit, null, null, isAttacker);
     }
 
     /** Opens a teammate as a unit of its own. It joins the list if the dialog is confirmed. */
-    public void openAsMain(Unit unit, List<Unit> team, boolean isAttacker) {
-        showDialog(unit, team, isAttacker);
+    public void openAsMain(Unit unit, List<Unit> team, List<List<Unit>> others, boolean isAttacker) {
+        showDialog(unit, team, others, isAttacker);
     }
 
     /** @param team the team to start with, or null for the unit's current one */
-    private void showDialog(Unit oldUnit, List<Unit> team, boolean isAttacker) {
+    private void showDialog(Unit oldUnit, List<Unit> team, List<List<Unit>> others, boolean isAttacker) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/UnitDialog.fxml"));
             Parent root = loader.load();
             UnitDialogueController udc = loader.getController();
             udc.setup(isAttacker);
             udc.open(oldUnit, oldUnit.copy(), this, listFor(isAttacker).contains(oldUnit));
-            if (team != null) udc.showTeam(team);
+            if (team != null) udc.showTeam(team, others);
 
             Stage stage = DmgCalApplication.showDialog(root, oldUnit.getName());
             Image icon = new Image(Objects.requireNonNull(getClass().getResourceAsStream(isAttacker ? "/icons/attacker.png" : "/icons/defender.png")));

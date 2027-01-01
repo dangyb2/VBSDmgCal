@@ -1,6 +1,7 @@
 package vbsdmgcal.combat;
 
 
+import java.util.ArrayList;
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.model.skill.Skill;
@@ -30,14 +31,51 @@ public class Fight {
                                       @NotNull Unit defenderUnit, @NotNull List<Unit> defenderAllies,
                                       @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
                                       int numberOfTurns) {
+        return dmgCal(attackerUnit, attackerAllies, List.of(), defenderUnit, defenderAllies, List.of(),
+                timeOfDay, moonCycle, numberOfTurns);
+    }
+
+    public static DamageResult dmgCal(@NotNull Unit attackerUnit, @NotNull List<Unit> attackerAllies,
+                                      @NotNull List<List<Unit>> attackerLegion,
+                                      @NotNull Unit defenderUnit, @NotNull List<Unit> defenderAllies,
+                                      @NotNull List<List<Unit>> defenderLegion,
+                                      @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
+                                      int numberOfTurns) {
         Objects.requireNonNull(attackerUnit);
         Objects.requireNonNull(defenderUnit);
         Objects.requireNonNull(moonCycle);
         Objects.requireNonNull(timeOfDay);
-        SimResult r = simulate(attackerUnit, attackerAllies, defenderUnit, defenderAllies, timeOfDay, moonCycle,
-                numberOfTurns, TRIALS, System.nanoTime());
+        SimResult r = simulate(attackerUnit, attackerAllies, attackerLegion, defenderUnit, defenderAllies,
+                defenderLegion, timeOfDay, moonCycle, numberOfTurns, TRIALS, System.nanoTime());
         return new DamageResult(100.0 - r.avgAvoidPercent(), r.avgCritPercent(),
                 r.meanDealt(), r.meanTaken());
+    }
+
+    /** Gives every teammate and legion member the WIS it has in battle, which its heals use. */
+    private static void buildHealerWis(Combatant self, Unit selfUnit, List<Unit> allies, List<List<Unit>> others,
+                                       Combatant opponent, TimeOfDay timeOfDay, MoonCycle moonCycle) {
+        List<List<Unit>> divisions = new ArrayList<>();
+        List<Unit> own = new ArrayList<>();
+        own.add(selfUnit);
+        own.addAll(allies);
+        divisions.add(own);
+        divisions.addAll(others);
+
+        List<Combatant> members = self.legionAllies(); // same order as the divisions, without self
+        int next = 0;
+        for (int d = 0; d < divisions.size(); d++) {
+            for (int m = d == 0 ? 1 : 0; m < divisions.get(d).size(); m++) {
+                List<Unit> mates = new ArrayList<>(divisions.get(d));
+                Unit unit = mates.remove(m);
+                List<List<Unit>> rest = new ArrayList<>(divisions);
+                rest.remove(d);
+                Combatant healer = new Combatant(unit, self.isAttacker());
+                healer.setAllies(mates);
+                healer.setOtherDivisions(rest);
+                buildStats(healer, opponent, timeOfDay, moonCycle, false);
+                members.get(next++).getCombatStats().setWis(healer.getCombatStats().getWis());
+            }
+        }
     }
 
     public static SimResult simulate(Unit attackerUnit, Unit defenderUnit, TimeOfDay timeOfDay,
@@ -57,10 +95,42 @@ public class Fight {
                                      Unit defenderUnit, List<Unit> defenderAllies,
                                      TimeOfDay timeOfDay, MoonCycle moonCycle, int turns,
                                      int trials, long seed) {
+        return simulate(attackerUnit, attackerAllies, List.of(), defenderUnit, defenderAllies, List.of(),
+                timeOfDay, moonCycle, turns, trials, seed);
+    }
+
+    /**
+     * Same as above, with each side's whole legion.
+     *
+     * @param attackerLegion the attacker's other two divisions
+     * @param defenderLegion the defender's other two divisions
+     */
+    public static SimResult simulate(Unit attackerUnit, List<Unit> attackerAllies, List<List<Unit>> attackerLegion,
+                                     Unit defenderUnit, List<Unit> defenderAllies, List<List<Unit>> defenderLegion,
+                                     TimeOfDay timeOfDay, MoonCycle moonCycle, int turns,
+                                     int trials, long seed) {
+        // Assist skills first, so that everything after sees the units as they fight.
+        List<List<Unit>> attackers = new ArrayList<>();
+        attackers.add(Assists.division(attackerUnit, attackerAllies));
+        attackers.addAll(attackerLegion);
+        attackers = Assists.apply(attackers);
+        attackerUnit = attackers.getFirst().getFirst();
+        attackerAllies = attackers.getFirst().subList(1, attackers.getFirst().size());
+        attackerLegion = attackers.subList(1, attackers.size());
+        List<List<Unit>> defenders = new ArrayList<>();
+        defenders.add(Assists.division(defenderUnit, defenderAllies));
+        defenders.addAll(defenderLegion);
+        defenders = Assists.apply(defenders);
+        defenderUnit = defenders.getFirst().getFirst();
+        defenderAllies = defenders.getFirst().subList(1, defenders.getFirst().size());
+        defenderLegion = defenders.subList(1, defenders.size());
+
         Combatant attacker = new Combatant(attackerUnit, true);
         Combatant defender = new Combatant(defenderUnit, false);
         attacker.setAllies(attackerAllies);
         defender.setAllies(defenderAllies);
+        attacker.setOtherDivisions(attackerLegion);
+        defender.setOtherDivisions(defenderLegion);
         if (attacker.hasSkill(Skill.DEFENSE_ONLY) && !isRanged(attacker, defender) && !isTaunted(attacker, defender))
             return new SimResult(trials, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100);
 
@@ -69,6 +139,8 @@ public class Fight {
         Combatant defenderDispelled = new Combatant(defender);
 
         // deterministic setup, done once
+        buildHealerWis(attacker, attackerUnit, attackerAllies, attackerLegion, defender, timeOfDay, moonCycle);
+        buildHealerWis(defender, defenderUnit, defenderAllies, defenderLegion, attacker, timeOfDay, moonCycle);
         buildStats(attacker, defender, timeOfDay, moonCycle, false);
         buildStats(defender, attacker, timeOfDay, moonCycle, false);
         buildStats(attackerDispelled, defender, timeOfDay, moonCycle, true);

@@ -14,7 +14,6 @@
 
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="sidebar-scroll">
             <VBox>
-
                 <!-- Unit selector -->
                 <VBox styleClass="section" spacing="7">
                     <HBox alignment="CENTER_LEFT" spacing="8">
@@ -26,11 +25,8 @@
                 <VBox styleClass="section" spacing="7">
                     <HBox spacing="7">
                         <ComboBox fx:id="unitClassCombo" prefWidth="30" minWidth="30"/>
-                        <Region HBox.hgrow="ALWAYS"/>
-                        <HBox alignment="CENTER" spacing="8">
-                            <Label text="Level" minWidth="52" prefWidth="52" styleClass="field-label"/>
-                            <TextField fx:id="levelField" promptText="1" maxWidth="50"/>
-                        </HBox>
+                        <ToggleButton fx:id="leaderToggle" styleClass="icon-slot-btn"/>
+
                         <Region HBox.hgrow="ALWAYS"/>
                         <ComboBox fx:id="moon1Combo" prefWidth="25" minWidth="25"/>
                         <ComboBox fx:id="moon2Combo" prefWidth="25" minWidth="25"/>
@@ -40,34 +36,37 @@
                         <TextField fx:id="nameField" promptText="Name"
                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                     </HBox>
-
-                    <HBox fx:id="hpRow" alignment="CENTER_LEFT" spacing="8">
+                    <HBox alignment="CENTER_LEFT" spacing="8">
+                        <Label text="Level" minWidth="52" prefWidth="52" styleClass="field-label"/>
+                        <TextField fx:id="levelField" promptText="1" prefWidth="60"/>
                         <Label text="HP" minWidth="52" prefWidth="52" styleClass="field-label"/>
-                        <TextField fx:id="hpField" promptText="1" prefWidth="60"
-                                   HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <TextField fx:id="hpField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
+                                   maxWidth="Infinity"/>
+                    </HBox>
+                    <HBox fx:id="hpRow" alignment="CENTER_LEFT" spacing="8">
                         <Label text="ATK" minWidth="36" prefWidth="36" styleClass="field-label"/>
-                        <TextField fx:id="atkField" promptText="1" prefWidth="60"
-                                   HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <TextField fx:id="atkField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
+                                   maxWidth="Infinity"/>
+                        <Label text="DEF" minWidth="52" prefWidth="52" styleClass="field-label"/>
+                        <TextField fx:id="defField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
+                                   maxWidth="Infinity"/>
                     </HBox>
 
                     <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="DEF" minWidth="52" prefWidth="52" styleClass="field-label"/>
-                        <TextField fx:id="defField" promptText="0" prefWidth="60"
-                                   HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                         <Label text="SPD" minWidth="36" prefWidth="36" styleClass="field-label"/>
-                        <TextField fx:id="spdField" promptText="0" prefWidth="60"
-                                   HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <TextField fx:id="spdField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
+                                   maxWidth="Infinity"/>
+                        <Label text="WIS" minWidth="52" prefWidth="52" styleClass="field-label"
+                               style="-fx-text-fill: #00AEF7;"/>
+                        <TextField fx:id="wisField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
+                                   maxWidth="Infinity"/>
                     </HBox>
-                </VBox>
-
-                <!-- EXP / Valor / Cost -->
-                <VBox styleClass="section" spacing="7">
                     <HBox alignment="CENTER_LEFT" spacing="8">
                         <Label text="EXP" minWidth="52" prefWidth="52" styleClass="field-label"/>
-                        <TextField fx:id="expField" promptText="0"
-                                   HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <TextField fx:id="expField" promptText="0" prefWidth="60" HBox.hgrow="ALWAYS"
+                                   maxWidth="Infinity"/>
                         <Label text="Loyalty" minWidth="52" prefWidth="52" styleClass="field-label"/>
-                        <TextField fx:id="loyaltyField" promptText="0"
+                        <TextField fx:id="loyaltyField" promptText="0" prefWidth="60"
                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                     </HBox>
                     <HBox alignment="CENTER_LEFT" spacing="8">
@@ -79,6 +78,7 @@
                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                     </HBox>
                 </VBox>
+
                 <VBox styleClass="section" spacing="7">
                     <GridPane hgap="6" vgap="6">
                         <columnConstraints>
@@ -126,9 +126,6 @@
     </VBox>
     <VBox HBox.hgrow="ALWAYS" styleClass="content-pane">
         <HBox spacing="8" alignment="CENTER" styleClass="toolbar-row">
-            <HBox alignment="CENTER_LEFT" spacing="8">
-                <ToggleButton fx:id="leaderToggle" styleClass="icon-slot-btn"/>
-            </HBox>
             <SearchableComboBox fx:id="addNormalSkillCombo" promptText="Add skill..." prefWidth="180"/>
             <TextField fx:id="addSkillValueField" promptText="Value" prefWidth="50"/>
             <Button fx:id="addSkillBtn" text="Add" onAction="#onAddSkillClicked" disable="true"/>
@@ -137,10 +134,6 @@
         <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="content-scroll">
             <VBox fx:id="skillBox" styleClass="skill-box"/>
         </ScrollPane>
-        <HBox spacing="8" alignment="CENTER" styleClass="toolbar-row">
-            <SearchableComboBox fx:id="assistSkillCombo" promptText="Assist Skill" prefWidth="180"/>
-            <TextField fx:id="assistSkillField" promptText="Value" prefWidth="50"/>
-        </HBox>
     </VBox>
     <VBox fx:id="teamBox" minWidth="260" prefWidth="260" maxWidth="260" spacing="8"
           style="-fx-padding: 10;" styleClass="sidebar"/>

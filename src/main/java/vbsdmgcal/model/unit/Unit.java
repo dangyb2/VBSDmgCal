@@ -36,10 +36,15 @@ public abstract class Unit {
     protected Set<Race> races;
     protected SkillLoadOut baseSkills;
     protected boolean isLeader = false;
+    private boolean isAssisting = false;
+    /** Skills from assisting units. Only set on the copies made for a calculation. */
+    private final Map<Skill, Integer> granted = new EnumMap<>(Skill.class);
     /** Name of this unit's file when saved as a teammate, without ".json". Null until first saved. */
     private String saveId;
     /** The rest of this unit's division. */
     private List<Unit> teammates = List.of();
+    /** The legion's second and third divisions, each with up to 6 members. */
+    private List<List<Unit>> otherDivisions = List.of(List.of(), List.of());
     protected final SkillLoadOut leaderSkills;
     protected AssistSkillInstance assistSkill = new AssistSkillInstance();
     @NotNull protected final EquipmentLoadOut equipSlots;
@@ -78,6 +83,7 @@ public abstract class Unit {
                 template.leaderSkills(),
                     template.convertToEquipmentLoadOut()
         );
+        this.assistSkill = template.assistSkill();
         if (template.isHero() != this.isHero()) {
             throw new IllegalArgumentException("Wrong template type");
         }
@@ -104,7 +110,8 @@ public abstract class Unit {
             total.add(new NonUnitStats(
                     (int) (eq.stats().atk()*equipmentModifier),
                     (int) (eq.stats().def()*equipmentModifier),
-                    (int) (eq.stats().spd()*equipmentModifier)
+                    (int) (eq.stats().spd()*equipmentModifier),
+                    (int) (eq.stats().wis()*equipmentModifier)
             ));
         }
         Title title = getTitle();
@@ -117,9 +124,11 @@ public abstract class Unit {
         total.setAtk(applyExpBonus(total.getAtk(), exp));
         total.setDef(applyExpBonus(total.getDef(), exp));
         total.setSpd(applyExpBonus(total.getSpd(), exp));
+        total.setWis(applyExpBonus(total.getWis(), exp));
         total.setAtk((int) (total.getAtk() * magnitude / 100.0));
         total.setDef((int) (total.getDef() * magnitude / 100.0));
         total.setSpd((int) (total.getSpd() * magnitude / 100.0));
+        total.setWis((int) (total.getWis() * magnitude / 100.0));
         int valorBonus = (int) (((this.valor - 25.0) / 2.0) / Math.sqrt(this.cost));
         total.setAtk(total.getAtk() + valorBonus);
         total.setDef(total.getDef() + valorBonus);
@@ -152,6 +161,10 @@ public abstract class Unit {
         modifiers.setAtk(desiredAtk - base.getAtk());
         modifiers.setDef(desiredDef - base.getDef());
         modifiers.setSpd(desiredSpd - base.getSpd());
+    }
+
+    public void setDesiredWis(int desired) {
+        modifiers.setWis(desired - statsBeforeModifiers(0).getWis());
     }
 
     public @NotNull String getName() {
@@ -196,9 +209,12 @@ public abstract class Unit {
         target.valor = valor;
         target.magnitude = magnitude;
         target.isLeader = isLeader;
+        target.setAssisting(isAssisting());
         target.setTeammates(getTeammates());
+        target.setOtherDivisions(getOtherDivisions());
         target.setSaveId(saveId);
         target.modifiers = new UnitStatsModifier(modifiers.getHp(), modifiers.getAtk(), modifiers.getDef(), modifiers.getSpd());
+        target.modifiers.setWis(modifiers.getWis());
 
     }
     public int getExp() {
@@ -263,6 +279,18 @@ public abstract class Unit {
         return growth;
     }
 
+    public boolean isAssisting() {
+        return isAssisting;
+    }
+
+    public void setAssisting(boolean assisting) {
+        isAssisting = assisting;
+    }
+
+    public void grant(@NotNull Skill skill, int level) {
+        granted.merge(skill, level, Integer::sum);
+    }
+
     public boolean isLeader() {
         return isLeader;
     }
@@ -279,6 +307,17 @@ public abstract class Unit {
         this.saveId = saveId;
     }
 
+    public @NotNull List<List<Unit>> getOtherDivisions() {
+        return otherDivisions;
+    }
+    public void setOtherDivisions(@NotNull List<List<Unit>> divisions) {
+        if (divisions.size() != 2) throw new IllegalArgumentException("A legion has 2 other divisions");
+        this.otherDivisions = divisions.stream().map(List::copyOf).toList();
+    }
+    /** Everyone in the other two divisions. */
+    public @NotNull List<Unit> getLegionMembers() {
+        return otherDivisions.stream().flatMap(List::stream).toList();
+    }
     public @NotNull List<Unit> getTeammates() {
         return teammates;
     }
@@ -310,7 +349,7 @@ public abstract class Unit {
             src.add(this.getTitle().getSkills());
         for (Equipment e : getEquips()) src.add(e.skills());
         SkillLoadOut res = SkillLoadOut.combine(src);
-        res.putAssistSkill(assistSkill);
+        res.addGranted(granted);
         return res;
     }
     public final @NotNull MoonCycle getBaseMoonCycle1() {

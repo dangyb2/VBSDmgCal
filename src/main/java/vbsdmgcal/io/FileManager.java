@@ -24,16 +24,14 @@ public final class FileManager {
         Path folder = path.toAbsolutePath().getParent();
         Path teamDir = teamDirFor(folder);
 
-        JsonArray links = new JsonArray();
-        for (Unit teammate : unit.getTeammates()) {
-            Path file = teamDir.resolve(saveIdOf(teammate) + ".json");
-            write(file, toJson(teammate, catalog).toString());
-            // Forward slashes work on every OS.
-            links.add(folder.relativize(file).toString().replace('\\', '/'));
-        }
+        JsonArray links = saveMembers(unit.getTeammates(), folder, teamDir, catalog);
+        JsonArray legion = new JsonArray();
+        for (List<Unit> division : unit.getOtherDivisions())
+            legion.add(saveMembers(division, folder, teamDir, catalog));
 
         JsonObject json = toJson(unit, catalog);
         json.add("teammates", links);
+        json.add("legion", legion);
         write(path, GSON.toJson(json));
 
         // If others use this unit as a teammate, give them the new version too.
@@ -46,22 +44,49 @@ public final class FileManager {
         String content = read(path);
         Unit unit = fromJson(content, catalog, report);
 
-        JsonElement links = JsonParser.parseString(content).getAsJsonObject().get("teammates");
-        if (links == null || !links.isJsonArray()) return unit;   // saved before teams existed
-
-        List<Unit> teammates = new ArrayList<>();
+        JsonObject json = JsonParser.parseString(content).getAsJsonObject();
         Path folder = path.toAbsolutePath().getParent();
+        // Missing keys mean the file was saved before teams or legions existed.
+        unit.setTeammates(loadMembers(json.get("teammates"), Unit.MAX_TEAMMATES, folder, catalog, report));
+
+        JsonElement legion = json.get("legion");
+        if (legion != null && legion.isJsonArray()) {
+            JsonArray saved = legion.getAsJsonArray();
+            List<List<Unit>> divisions = new ArrayList<>();
+            for (int i = 0; i < 2; i++)
+                divisions.add(loadMembers(i < saved.size() ? saved.get(i) : null,
+                        Unit.MAX_TEAMMATES + 1, folder, catalog, report));
+            unit.setOtherDivisions(divisions);
+        }
+        return unit;
+    }
+
+    /** Writes one file per member and returns the links to them. */
+    private static JsonArray saveMembers(List<Unit> members, Path folder, Path teamDir, Catalog catalog)
+            throws IOException {
+        JsonArray links = new JsonArray();
+        for (Unit member : members) {
+            Path file = teamDir.resolve(saveIdOf(member) + ".json");
+            write(file, GSON.toJson(toJson(member, catalog)));
+            // Forward slashes work on every OS.
+            links.add(folder.relativize(file).toString().replace('\\', '/'));
+        }
+        return links;
+    }
+
+    private static List<Unit> loadMembers(JsonElement links, int max, Path folder, Catalog catalog, LoadReport report) {
+        List<Unit> members = new ArrayList<>();
+        if (links == null || !links.isJsonArray()) return members;
         for (JsonElement link : links.getAsJsonArray()) {
-            if (teammates.size() == Unit.MAX_TEAMMATES) break;
+            if (members.size() == max) break;
             try {
-                // A teammate's own teammates are not followed, so files cannot loop.
-                teammates.add(fromJson(read(folder.resolve(link.getAsString())), catalog, report));
+                // A member's own team is not followed, so files cannot loop.
+                members.add(fromJson(read(folder.resolve(link.getAsString())), catalog, report));
             } catch (IOException | RuntimeException e) {
                 report.error("teammate", link.toString(), e);
             }
         }
-        unit.setTeammates(teammates);
-        return unit;
+        return members;
     }
 
     private static JsonObject toJson(Unit unit, Catalog catalog) {

@@ -7,10 +7,15 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import org.controlsfx.control.SearchableComboBox;
 import vbsdmgcal.app.DmgCalApplication;
+import vbsdmgcal.combat.Assists;
 import vbsdmgcal.controller.TraitSkillDialogueController;
 import vbsdmgcal.model.trait.Trait;
 import vbsdmgcal.model.equipment.Equipment;
@@ -32,10 +37,15 @@ final class SkillSection {
     private final BooleanProperty noSlotsLeft = new SimpleBooleanProperty();
 
     private Unit unit;
+    private final CheckBox assistCheck;               // ticked = this unit assists its division
+    private HBox assistRow;                           // null if the unit has no assist skill
+    private final Label assistBonus = new Label();
+    private Integer divisionWis;                      // null if the division is not known here
     private int addCap = Skill.DEFAULT_CAP;
 
     SkillSection(VBox box, SearchableComboBox<Skill> addCombo, TextField addValue,
-                 Button addBtn, Runnable onChanged) {
+                 Button addBtn, CheckBox assistCheck, Runnable onChanged) {
+        this.assistCheck = assistCheck;
         this.box = box; this.addCombo = addCombo; this.addValue = addValue;
         this.onChanged = onChanged;
 
@@ -73,6 +83,7 @@ final class SkillSection {
     void populate(Unit unit) {
         this.unit = unit;
         box.getChildren().clear();
+        assistRow = buildAssistRow();
         unit.getBaseSkills().getNormalSkills()
                 .forEach((s, v) -> box.getChildren().add(baseLine(s, v)));   // builds lines only, no model writes
         refreshDerived();
@@ -92,6 +103,7 @@ final class SkillSection {
 
         lines.sort(BY_SOURCE);
         box.getChildren().setAll(lines);
+        if (assistRow != null) box.getChildren().add(assistRow);
     }
 
     /** Called from OK: writes base values (empty / 0 removes the skill, as before). */
@@ -99,6 +111,61 @@ final class SkillSection {
         for (Node n : box.getChildren())
             if (n instanceof NormalSkillLine l && l.getSkillSource() == SkillSource.BASE)
                 unit.getBaseSkills().setNormalSkill(l.getSkill(), l.getSkillValue());
+    }
+
+    // ── assist skill ─────────────────────────────────────────────────────────
+
+    void showDivisionWis(Integer wis) {
+        divisionWis = wis;
+        refreshAssistBonus();
+    }
+
+    /** Shows what the division's WIS adds to the assist skill. */
+    private void refreshAssistBonus() {
+        if (unit == null || divisionWis == null || unit.getAssistSkill().isNone()) {
+            assistBonus.setText("");
+            return;
+        }
+        AssistSkillInstance assist = unit.getAssistSkill();
+        int total = Assists.value(assist, divisionWis);
+        assistBonus.setText("+" + (total - assist.getLevel()) + " = " + total);
+        assistBonus.setTooltip(new Tooltip("Division WIS " + divisionWis + ", maximum 25"));
+    }
+
+    private HBox buildAssistRow() {
+        AssistSkillInstance assist = unit.getAssistSkill();
+        if (assist.isNone()) return null;
+        Label name = new Label(assist.getSkill().toString());
+        name.getStyleClass().addAll("skill-name", "source-assist");
+        HBox row = new HBox(10, name);
+        row.getStyleClass().add("skill-line");
+        if (assist.getCap() > 1) {                     // on/off skills have no value to edit
+            TextField level = new TextField(String.valueOf(assist.getLevel()));
+            level.getStyleClass().add("skill-value");
+            level.setTextFormatter(new TextFormatter<String>(
+                    c -> c.getControlNewText().matches("\\d{0,3}") ? c : null));
+            level.textProperty().addListener((_, _, t) -> {
+                if (t.isEmpty()) return;
+                int value = Math.clamp(Long.parseLong(t), 1, assist.getCap());
+                assist.setLevel(value);
+                refreshAssistBonus();
+                if (!t.equals(String.valueOf(value))) level.setText(String.valueOf(value));
+            });
+            row.getChildren().addAll(level, assistBonus);
+            assistBonus.getStyleClass().addAll("skill-name", "source-assist");
+            refreshAssistBonus();
+        }
+
+        // A hidden remove button gives the check box the same slot as the other rows' ✕.
+        Button sizer = new Button("✕");
+        sizer.getStyleClass().add("skill-remove");
+        sizer.setVisible(false);
+        assistCheck.setAccessibleText("Assist with " + assist.getSkill());
+        assistCheck.setTooltip(new Tooltip("Assist the division"));
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        row.getChildren().addAll(spacer, new StackPane(sizer, assistCheck));
+        return row;
     }
 
     // ── base skills ──────────────────────────────────────────────────────────

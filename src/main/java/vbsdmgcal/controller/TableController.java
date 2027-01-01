@@ -99,7 +99,8 @@ public class TableController {
             protected List<DamagePotential> call() {
                 return def.parallelStream()
                         .flatMap(d -> atk.stream().map(a -> {
-                            DamageResult r = Fight.dmgCal(a, a.getTeammates(), d, d.getTeammates(), timeOfDay, moonCycle, numberOfTurns);
+                            DamageResult r = Fight.dmgCal(a, a.getTeammates(), a.getOtherDivisions(),
+                                    d, d.getTeammates(), d.getOtherDivisions(), timeOfDay, moonCycle, numberOfTurns);
                             return new DamagePotential(a.getName(), d.getName(),
                                     r.hitChance(), r.critChance(), r.avgDmg(), r.avgDmgTaken());
                         }))

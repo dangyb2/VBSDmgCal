@@ -36,6 +36,9 @@ public class Combatant {
     /** The other members of this unit's division. They give buffs and debuffs but do not fight. */
     private List<Combatant> allies = List.of();
 
+    /** Members of the legion's other divisions. Only their legion-wide skills reach this division. */
+    private List<Combatant> otherDivisions = List.of();
+
     public Combatant(@NotNull Unit unit, boolean isAttacker) {
         Objects.requireNonNull(unit);
         this.unit = unit;
@@ -66,6 +69,7 @@ public class Combatant {
         this.isAttacker = combatant.isAttacker;
         this.combatStats = combatant.combatStats.copy();
         this.allies = combatant.allies;
+        this.otherDivisions = combatant.otherDivisions;
     }
 
     /** @param members the rest of the division, without this unit */
@@ -79,6 +83,28 @@ public class Combatant {
 
         UnitStats boosted = unit.totalStats(total(allies, Skill.EQUIPMENT_BOOST));
         combatStats.set(boosted.atk(), boosted.def(), boosted.spd());
+        combatStats.setWis(boosted.wis());
+    }
+
+    /** @param divisions the legion's other two divisions */
+    void setOtherDivisions(@NotNull List<List<Unit>> divisions) {
+        if (divisions.size() > 2 || divisions.stream().anyMatch(d -> d.size() > MAX_DIVISION_SIZE))
+            throw new IllegalArgumentException("A legion has at most 3 divisions of " + MAX_DIVISION_SIZE);
+        otherDivisions = divisions.stream().flatMap(List::stream).map(u -> new Combatant(u, isAttacker)).toList();
+    }
+
+    /** Everyone else in the legion: teammates, then the other divisions. */
+    List<Combatant> legionAllies() {
+        List<Combatant> out = new ArrayList<>(allies);
+        out.addAll(otherDivisions);
+        return out;
+    }
+
+    /** This unit followed by everyone else in the legion. */
+    List<Combatant> legion() {
+        List<Combatant> out = division();
+        out.addAll(otherDivisions);
+        return out;
     }
 
     /** This unit followed by its teammates. */

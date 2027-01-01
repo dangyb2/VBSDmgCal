@@ -26,6 +26,7 @@ public final class InfoTooltips {
         if (stats.atk() != 0) b.append("ATK ").append(stats.atk()).append('\n');
         if (stats.def() != 0) b.append("DEF ").append(stats.def()).append('\n');
         if (stats.spd() != 0) b.append("SPD ").append(stats.spd()).append('\n');
+        if (stats.wis() != 0) b.append("WIS ").append(stats.wis()).append('\n');
         skills.getNormalSkills().forEach((s, lv) -> {
             b.append(s);
             if (s.cap != 1 || lv != 1) b.append(' ').append(lv); // "1" says nothing if it is the maximum
@@ -100,6 +101,7 @@ public final class InfoTooltips {
         if (line.startsWith("ATK ")) label.getStyleClass().add("stat-atk");
         else if (line.startsWith("DEF ")) label.getStyleClass().add("stat-def");
         else if (line.startsWith("SPD ")) label.getStyleClass().add("stat-spd");
+        else if (line.startsWith("WIS ")) label.getStyleClass().add("stat-wis");
         if (line.startsWith(MOON_PREFIX)) {
             MoonCycle moon = MoonCycle.valueOf(line.substring(MOON_PREFIX.length()));
             Image img = IconCombo.loadIcon(moon.getIconPath());

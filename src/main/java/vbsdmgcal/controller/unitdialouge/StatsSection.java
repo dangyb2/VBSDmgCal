@@ -16,15 +16,16 @@ final class StatsSection {
     private Unit unit;
     private boolean populating;
 
-    StatsSection(TextField hp, TextField atk, TextField def, TextField spd,
+    StatsSection(TextField hp, TextField atk, TextField def, TextField spd, TextField wis,
                  TextField exp, TextField level, TextField magnitude,
                  TextField valor, TextField cost) {
-        derived = List.of(hp, atk, def, spd, exp, level);
+        derived = List.of(hp, atk, def, spd, wis, exp, level);
 
         bind(hp,  UnitStats.MIN_STATS, UnitStats.MAX_STATS, stat(0), () -> unit.totalStats().hp());
         bind(atk, 1, 99999, stat(1), () -> unit.totalStats().atk());
         bind(def, 1, 99999, stat(2), () -> unit.totalStats().def());
         bind(spd, 1, 99999, stat(3), () -> unit.totalStats().spd());
+        bind(wis, UnitStats.MIN_STATS, UnitStats.MAX_STATS, Unit::setDesiredWis, () -> unit.totalStats().wis());
         bind(exp,       0, 9_999_999, Unit::setExp,       () -> unit.getExp());
         bind(level, 1, 317,       Unit::setLevel, () -> unit.getLevel());
         bind(magnitude, 0, 100,       Unit::setMagnitude, () -> unit.getMagnitude());

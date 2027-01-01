@@ -20,17 +20,21 @@ final class StatBuilder {
         List<Combatant> division = debuffer.division();
 
         int deduction;
+        int wisSap = 0;
         for (Combatant member : division) {
             for (Map.Entry<Trait, Integer> entry : member.getSkills().getSaps().entrySet()) {
                 if (entry.getKey() == Race.ALL || enemy.hasTrait(entry.getKey())) {
                     deduction = -1 * entry.getValue();
                     enemy.getCombatStats().add(deduction, deduction, deduction);
+                    wisSap += entry.getValue();
                 }
             }
         }
-        // Until legions exist, the division counts as the whole legion.
-        deduction = -1 * (total(division, Skill.DIVISION_SAP) + total(division, Skill.LEGION_SAP));
+        List<Combatant> legion = debuffer.legion();
+        deduction = -1 * (total(division, Skill.DIVISION_SAP) + total(legion, Skill.LEGION_SAP));
         enemy.getCombatStats().add(deduction, deduction, deduction);
+        wisSap += total(division, Skill.DIVISION_SAP) + total(legion, Skill.LEGION_SAP);
+        enemy.getCombatStats().addWis(-(wisSap / 4) - total(division, Skill.WISDOM_SAP));
         enemy.getCombatStats().add(
                 -1 * total(division, Skill.ATTACK_SAP),
                 -1 * total(division, Skill.DEFENSE_SAP),
@@ -39,14 +43,18 @@ final class StatBuilder {
         // Levels add up across the division first, and are halved once.
         Map<Trait, Integer> dominates = totalDominates(division);
         dominates.merge(Race.ALL,
-                total(division, Skill.DIVISION_DOMINATE) + total(division, Skill.LEGION_DOMINATE)
+                total(division, Skill.DIVISION_DOMINATE) + total(legion, Skill.LEGION_DOMINATE)
                         + total(division, Skill.HEROIC_AURA), Integer::sum);
+        int wisDominate = 0;
         for (Map.Entry<Trait, Integer> entry : dominates.entrySet()) {
             if (entry.getKey() == Race.ALL || enemy.hasTrait(entry.getKey())) {
                 deduction = (int) (-0.5 * entry.getValue());
                 enemy.getCombatStats().add(deduction, deduction, deduction);
+                wisDominate += entry.getValue();
             }
         }
+        enemy.getCombatStats().addWis((int) (-0.5 * (wisDominate / 4.0))
+                + (int) (-0.5 * total(division, Skill.WISDOM_DOMINATE)));
         enemy.getCombatStats().add(
                 (int) (-0.5 * total(division, Skill.ATTACK_DOMINATE)),
                 (int) (-0.5 * total(division, Skill.DEFENSE_DOMINATE)),
@@ -57,9 +65,10 @@ final class StatBuilder {
     private static int received(Combatant self, Skill skill) {
         return switch (skill.scope()) {
             case SELF -> self.getSkill(skill);
-            case DIVISION_OTHERS, LEGION_OTHERS -> total(self.getAllies(), skill);
-            // Until legions exist, the division counts as the whole legion.
-            case DIVISION_ALL, LEGION_ALL -> self.getSkill(skill) + total(self.getAllies(), skill);
+            case DIVISION_OTHERS -> total(self.getAllies(), skill);
+            case DIVISION_ALL -> self.getSkill(skill) + total(self.getAllies(), skill);
+            case LEGION_OTHERS -> total(self.legionAllies(), skill);
+            case LEGION_ALL -> self.getSkill(skill) + total(self.legionAllies(), skill);
         };
     }
 
@@ -69,13 +78,16 @@ final class StatBuilder {
     }
 
     /** Trait Dominate reaches allies with that trait, but not its owner. */
-    private static void applyTraitDominateBuffs(Combatant self) {
+    private static int applyTraitDominateBuffs(Combatant self) {
+        int total = 0;
         for (Map.Entry<Trait, Integer> entry : totalDominates(self.getAllies()).entrySet()) {
             if (receives(self, entry.getKey())) {
                 int bonus = entry.getValue();
                 self.getCombatStats().add(bonus, bonus, bonus);
+                total += bonus;
             }
         }
+        return total;
     }
 
     /** Total level of a trait skill that reaches {@code self} from the other division members. */
@@ -111,7 +123,13 @@ final class StatBuilder {
                     received(self, Skill.ATTACK_DOMINATE),
                     received(self, Skill.DEFENSE_DOMINATE),
                     received(self, Skill.SPEED_DOMINATE));
-            applyTraitDominateBuffs(self);
+            int wisDominate = applyTraitDominateBuffs(self)
+                    + received(self, Skill.DIVISION_DOMINATE) + received(self, Skill.LEGION_DOMINATE)
+                    + total(self.getAllies(), Skill.HEROIC_AURA);
+            int wisBoost = fromAllies(self, TraitSkillType.BOOST)
+                    + received(self, Skill.DIVISION_BOOST) + received(self, Skill.LEGION_BOOST);
+            self.getCombatStats().addWis(wisDominate / 4 + wisBoost / 4
+                    + received(self, Skill.WISDOM_FORMATION) + received(self, Skill.WISDOM_DOMINATE));
             bonus = received(self, Skill.DIVISION_DOMINATE) + received(self, Skill.LEGION_DOMINATE)
                     + total(self.getAllies(), Skill.HEROIC_AURA);
             self.getCombatStats().add(bonus, bonus, bonus);
@@ -120,20 +138,23 @@ final class StatBuilder {
                     + total(self.getAllies(), Skill.PURE_BLOOD);
             // Cursed Ones boosts the Undead of its own side.
             if (self.hasTrait(Race.UNDEAD) || self.hasSkill(Skill.PURE_BLOOD))
-                bonus += total(self.getAllies(), Skill.CURSED_ONES);
+                bonus += total(self.legionAllies(), Skill.CURSED_ONES);
             self.getCombatStats().add(bonus, bonus, bonus);
             bonus = received(self, Skill.DRAGON_SONG);
             self.getCombatStats().add(bonus, bonus, bonus);
+            self.getCombatStats().addWis(bonus / 4);
             bonus = received(self, Skill.DRAGON_RESONANCE);
             self.getCombatStats().add(bonus, bonus, bonus);
+            self.getCombatStats().addWis(bonus / 4);
         }
         applyStatDebuff(opponent, self);
         if (!self.hasTrait(Race.UNDEAD) && !self.hasTrait(Race.MECHANICAL)
                 && total(self.division(), Skill.PURE_BLOOD) == 0 && !self.hasSkill(Skill.BRAVEHEART) && !self.hasSkill(Skill.MENTAL_BLOCK)) {
-            bonus = (int) (total(opponent.division(), Skill.CURSED_ONES) / -2.0);
+            bonus = (int) (total(opponent.legion(), Skill.CURSED_ONES) / -2.0);
             self.getCombatStats().add(bonus, bonus, bonus);
         }
         double multiplier = self.getSkill(Skill.BERSERK) / 100.0;
+        self.getCombatStats().addWis((int) (self.getCombatStats().getWis() * multiplier / 4));
         self.getCombatStats().add(
                 (int) (self.getCombatStats().getAtk() * multiplier),
                 (int) (self.getCombatStats().getDef() * multiplier),
@@ -146,7 +167,11 @@ final class StatBuilder {
                     (int) (self.getCombatStats().getAtk() * (received(self, Skill.ATTACK_COMMAND) + command) / 100.0),
                     (int) (self.getCombatStats().getDef() * (received(self, Skill.DEFENSE_COMMAND) + command) / 100.0),
                     (int) (self.getCombatStats().getSpd() * (received(self, Skill.SPEED_COMMAND) + command) / 100.0));
+            double wisCommand = command / 4.0
+                    + received(self, Skill.WISDOM_COMMAND);
+            self.getCombatStats().addWis((int) (self.getCombatStats().getWis() * wisCommand / 100.0));
             multiplier = received(self, Skill.DRAGON_RESONANCE) / 100.0;
+            self.getCombatStats().addWis((int) (self.getCombatStats().getWis() * multiplier / 4));
             self.getCombatStats().add(
                     (int) (self.getCombatStats().getAtk() * multiplier),
                     (int) (self.getCombatStats().getDef() * multiplier),

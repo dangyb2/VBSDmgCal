@@ -48,7 +48,9 @@ public final class UnitSaveMapper {
             equips.add(e.key());
         }
         AssistSkillInstance a = u.getAssistSkill();
-        UnitSave.AssistSave assist = a.isNone() ? null : new UnitSave.AssistSave(a.getSkill().name(), a.getLevel());
+        // "NONE" is saved so that a cleared slot does not fall back to the template's default.
+        UnitSave.AssistSave assist = !a.isNone() ? new UnitSave.AssistSave(a.getSkill().name(), a.getLevel())
+                : template.getAssistSkill().isNone() ? null : new UnitSave.AssistSave("NONE", 0);
         Set<Race> races = u.getRaces();
 
         return new UnitSave(
@@ -70,7 +72,8 @@ public final class UnitSaveMapper {
                 equips,
                 prefix,
                 suffix,
-                hero
+                hero,
+                u.isAssisting()
         );
     }
 
@@ -93,7 +96,9 @@ public final class UnitSaveMapper {
         if (s.leader() != null) u.setLeader(s.leader());
         if (s.bonus() != null) {
             StatBonus b = s.bonus();
-            u.setModifiers(new UnitStatsModifier(b.hp(), b.atk(), b.def(), b.spd()));
+            UnitStatsModifier m = new UnitStatsModifier(b.hp(), b.atk(), b.def(), b.spd());
+            m.setWis(b.wis());
+            u.setModifiers(m);
         }
         applySkills(u.getBaseSkills(), s.baseSkillEdits(), report);
         applyEquips(u, s.equips(), catalog, report);
@@ -104,7 +109,10 @@ public final class UnitSaveMapper {
                 if (r != null && r != Race.ALL) u.getRaces().add(r);
         }
 // assist block, with the renamed accessor:
-        if (s.assistSkill() != null) {
+        if (Boolean.TRUE.equals(s.assisting())) u.setAssisting(true);
+        if (s.assistSkill() != null && "NONE".equals(s.assistSkill().skill())) {
+            u.setAssistSkill(new AssistSkillInstance());
+        } else if (s.assistSkill() != null) {
             try {
                 AssistSkill skill = AssistSkill.valueOf(s.assistSkill().skill());
                 u.setAssistSkill(new AssistSkillInstance(skill, s.assistSkill().level()));
@@ -210,8 +218,8 @@ public final class UnitSaveMapper {
     }
 
     private static StatBonus bonusOf(UnitStatsModifier m) {
-        if (m.getHp() == 0 && m.getAtk() == 0 && m.getDef() == 0 && m.getSpd() == 0) return null;
-        return new StatBonus(m.getHp(), m.getAtk(), m.getDef(), m.getSpd());
+        if (m.getHp() == 0 && m.getAtk() == 0 && m.getDef() == 0 && m.getSpd() == 0 && m.getWis() == 0) return null;
+        return new StatBonus(m.getHp(), m.getAtk(), m.getDef(), m.getSpd(), m.getWis());
     }
     // ── Helpers ───────────────────────────────────────────────────────────
 

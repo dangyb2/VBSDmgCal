@@ -83,7 +83,7 @@ public class GameDataLoader {
         if (isBlank(dto.name())) return null;
 
         UnitStats stats = new UnitStats(dto.basic()._hp(), dto.basic()._pow(),
-                dto.basic()._def(), dto.basic()._spd());
+                dto.basic()._def(), dto.basic()._spd(), dto.basic()._wis());
         SkillLoadOut base = loadSkills(SkillSource.BASE,dto.skillBase(), report);
         SkillLoadOut leader = loadSkills(SkillSource.LEADER,dto.leader(), report);
         traitsFromChars(dto.special()).forEach(r -> base.putSlay(r, 1));
@@ -92,7 +92,7 @@ public class GameDataLoader {
         boolean isHero = heroIds.contains(dto.id());
         return new UnitTemplate(dto.id(), name, MoonCycle.fromId(dto.divine().get(0)),MoonCycle.fromId(dto.divine().get(1)),
                 UnitClass.fromId(dto.job()), stats, dto.cost(), dto.growth(), races, base, leader,
-                EquipType.fromId(dto.equipID().get(0)), EquipType.fromId(dto.equipID().get(1)), isHero);
+                EquipType.fromId(dto.equipID().get(0)), EquipType.fromId(dto.equipID().get(1)), isHero, loadAssist(dto.assist(), report));
 
     }
 
@@ -216,17 +216,18 @@ public class GameDataLoader {
     }
 
     private static NonUnitStats statsFrom(List<StatusDTO> entries) {
-        int atk = 0, def = 0, spd = 0;
+        int atk = 0, def = 0, spd = 0, wis = 0;
         if (entries != null) for (StatusDTO e : entries) {
             switch (e._id()) {
                 case "S001" -> atk = e._power();
                 case "S002" -> def = e._power();
                 case "S003" -> spd = e._power();
+                case "S004" -> wis = e._power();
                 default -> {
                 }
             }
         }
-        return new NonUnitStats(atk, def, spd);
+        return new NonUnitStats(atk, def, spd, wis);
     }
 
     public static List<Equipment> getEquipDatabase() {
@@ -282,6 +283,20 @@ public class GameDataLoader {
             addToSkillLoadOut(out, s._name(), s._power(), report);
         }
         return out;
+    }
+
+    /** The unit's default assist skill: the first entry the app supports. */
+    private static vbsdmgcal.model.skill.AssistSkillInstance loadAssist(List<SkillDataDTO> dos, LoadReport report) {
+        SkillLoadOut parsed = loadSkills(SkillSource.BASE, dos, report);
+        for (var entry : parsed.getNormalSkills().entrySet()) {
+            for (var assist : vbsdmgcal.model.skill.AssistSkill.values()) {
+                if (assist.skill == entry.getKey())
+                    return new vbsdmgcal.model.skill.AssistSkillInstance(assist, entry.getValue());
+            }
+            report.error("assist skill", String.valueOf(entry.getKey()),
+                    new IllegalArgumentException("not supported as an assist skill"));
+        }
+        return new vbsdmgcal.model.skill.AssistSkillInstance();
     }
 
     private static Set<Trait> traitsFromChars(String chars) {

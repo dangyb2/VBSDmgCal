@@ -25,12 +25,13 @@ public record UnitTemplate(
         @NotNull SkillLoadOut leaderSkills,
         @NotNull EquipType equipType1,
         @NotNull EquipType equipType2,
-        boolean isHero
+        boolean isHero,
+        vbsdmgcal.model.skill.AssistSkillInstance assistSkill
 ) {
 
 
     public static final UnitTemplate DUMMY = new UnitTemplate(
-            "DUMMY", "dummy",MoonCycle.NONE,MoonCycle.NONE,UnitClass.NONE, new UnitStats(1, 1, 1, 1), 1, 'S', EnumSet.noneOf(Race.class), new SkillLoadOut(SkillSource.BASE), new SkillLoadOut(SkillSource.LEADER), EquipType.ANY_EQUIPMENT, EquipType.ANY_EQUIPMENT, false
+            "DUMMY", "dummy",MoonCycle.NONE,MoonCycle.NONE,UnitClass.NONE, new UnitStats(1, 1, 1, 1), 1, 'S', EnumSet.noneOf(Race.class), new SkillLoadOut(SkillSource.BASE), new SkillLoadOut(SkillSource.LEADER), EquipType.ANY_EQUIPMENT, EquipType.ANY_EQUIPMENT, false, new vbsdmgcal.model.skill.AssistSkillInstance()
     );
 
     public UnitTemplate {
@@ -56,6 +57,7 @@ public record UnitTemplate(
         if (equipType1 == EquipType.FOOD || equipType2 == EquipType.FOOD) {
             throw new IllegalArgumentException("equipTypes cant be FOOD");
         }
+        assistSkill = assistSkill.copy();
         baseSkills = baseSkills.copy();
         leaderSkills = leaderSkills.copy();
     }
@@ -66,6 +68,11 @@ public record UnitTemplate(
                 new NormalEquipSlot(equipType2()),
                 new FoodEquipSlot()
         );
+    }
+
+    @Override
+    public vbsdmgcal.model.skill.AssistSkillInstance assistSkill() {
+        return assistSkill.copy();
     }
 
     @Override

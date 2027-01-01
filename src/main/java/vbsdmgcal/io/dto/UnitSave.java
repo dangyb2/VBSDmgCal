@@ -27,7 +27,8 @@ public record UnitSave(
         List<String> equips,
         String prefix,
         String suffix,
-        String heroTitle
+        String heroTitle,
+        Boolean assisting
 ) {
     public record SkillEdits(
             Map<String, Integer> skills,

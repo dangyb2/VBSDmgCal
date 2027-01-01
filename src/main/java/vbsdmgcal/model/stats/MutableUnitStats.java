@@ -6,7 +6,7 @@ import java.util.Objects;
 
 //Stats clamping per step is not bug
 public class MutableUnitStats {
-    private int hp, atk, def, spd;
+    private int hp, atk, def, spd, wis;
 
     public MutableUnitStats() {
         this(1, 1, 1, 1);}
@@ -23,7 +23,9 @@ public class MutableUnitStats {
         setSpd(spd);
     }
     public MutableUnitStats copy() {
-        return new MutableUnitStats(hp, atk, def, spd);
+        MutableUnitStats out = new MutableUnitStats(hp, atk, def, spd);
+        out.setWis(wis);
+        return out;
     }
     public void set(int hp, int atk, int def, int spd) {
         setHp(hp);
@@ -48,6 +50,7 @@ public class MutableUnitStats {
     public void add(@NotNull UnitStatsModifier modifier) {
         Objects.requireNonNull(modifier);
         add(modifier.getHp(), modifier.getAtk(), modifier.getDef(), modifier.getSpd());
+        addWis(modifier.getWis());
     }
 
     public void add(@NotNull NonUnitStats other) {
@@ -55,6 +58,19 @@ public class MutableUnitStats {
         setAtk(atk + other.atk());
         setDef(def + other.def());
         setSpd(spd + other.spd());
+        addWis(other.wis());
+    }
+
+    public int getWis() {
+        return wis;
+    }
+
+    public void setWis(int wis) {
+        this.wis = Math.clamp(wis, UnitStats.MIN_STATS, UnitStats.MAX_STATS);
+    }
+
+    public void addWis(int amount) {
+        setWis(wis + amount);
     }
 
     public int getHp() {
@@ -95,14 +111,16 @@ public class MutableUnitStats {
         setAtk(stats.atk());
         setDef(stats.def());
         setSpd(stats.spd());
+        setWis(stats.wis());
     }
     public void ex(double ex){
+        addWis((int) (this.wis * ex / 4));
         this.add(
                 (int) (this.atk * ex),
                 (int) (this.def * ex),
                 (int) (this.spd * ex));
     }
     public UnitStats toUnitStats() {
-        return new UnitStats(Math.max(hp, 1), atk, def, spd);
+        return new UnitStats(Math.max(hp, 1), atk, def, spd, wis);
     }
 }

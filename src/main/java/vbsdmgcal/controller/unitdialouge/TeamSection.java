@@ -1,13 +1,18 @@
 package vbsdmgcal.controller.unitdialouge;
 
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.controlsfx.control.SearchableComboBox;
+import vbsdmgcal.combat.Assists;
 import vbsdmgcal.controller.DmgCalController;
 import vbsdmgcal.model.equipment.Equipment;
 import vbsdmgcal.model.stats.UnitStats;
@@ -21,6 +26,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 /** The teammates column of the unit dialog. Changes are held here until the dialog is confirmed. */
 final class TeamSection {
@@ -29,17 +36,46 @@ final class TeamSection {
     /** Edited teammate -> the object it was before the first edit. */
     private final Map<Unit, Unit> originals = new IdentityHashMap<>();
 
-    /** @param makeMain opens the given teammate as the attacker or defender */
-    TeamSection(VBox box, Unit owner, List<Unit> initialTeam, boolean isAttacker,
-                DmgCalController controller, Consumer<Unit> makeMain) {
+    private final int capacity;
+    private final IntSupplier fighterWis;             // the edited unit's WIS in Div 1, otherwise 0
+    private final Unit owner;
+    private final boolean ownDivision;
+    /** The chosen leader and assisting unit. The owner itself stands for the fighter in Div 1. */
+    private final ObjectProperty<Unit> leader = new SimpleObjectProperty<>();
+    private final ObjectProperty<Unit> assist = new SimpleObjectProperty<>();
+    private final Supplier<List<Unit>> taken;
+
+    /**
+     * @param taken    everyone already placed anywhere in this legion
+     * @param makeMain opens the given teammate as the attacker or defender, or null if not offered
+     */
+    TeamSection(VBox box, String name, int capacity, Unit owner, List<Unit> initialTeam, boolean isAttacker,
+                DmgCalController controller, Supplier<List<Unit>> taken, Consumer<Unit> makeMain,
+                BooleanProperty ownerLeads, BooleanProperty ownerAssists, IntSupplier fighterWis) {
+        this.fighterWis = fighterWis;
+        this.capacity = capacity;
+        this.taken = taken;
+        this.owner = owner;
+        this.ownDivision = makeMain != null;
+        if (ownDivision && ownerLeads.get()) leader.set(owner);
+        if (ownDivision && ownerAssists.get()) assist.set(owner);
+        if (leader.get() == null) initialTeam.stream().filter(Unit::isLeader).findFirst().ifPresent(leader::set);
+        if (ownDivision) {
+            follow(leader, ownerLeads);
+            follow(assist, ownerAssists);
+        }
+        if (assist.get() == null) initialTeam.stream().filter(Unit::isAssisting).findFirst().ifPresent(assist::set);
         team = FXCollections.observableArrayList(initialTeam);
         view = new ListView<>(team);
-        view.setPlaceholder(new Label("No teammates"));
+        team.addListener((ListChangeListener<Unit>) _ -> view.refresh()); // WIS total changed
+        view.setPlaceholder(new Label("No members"));
         view.setCellFactory(_ -> new ListCell<>() {
             @Override
             protected void updateItem(Unit unit, boolean empty) {
                 super.updateItem(unit, empty);
-                setText(empty || unit == null ? null : describe(unit));
+                setText(empty || unit == null ? null : describe(unit)
+                        + (unit == leader.get() ? "\n★ Leader" : "")
+                        + (unit == assist.get() ? "\n◆ Assist: " + assistText(unit) : ""));
             }
         });
         view.setOnMouseClicked(e -> {
@@ -58,7 +94,7 @@ final class TeamSection {
             team.addAll(loaded.subList(0, Math.min(loaded.size(), room())));
         });
 
-        var full = Bindings.size(team).greaterThanOrEqualTo(Unit.MAX_TEAMMATES);
+        var full = Bindings.size(team).greaterThanOrEqualTo(capacity);
         create.disableProperty().bind(full);
         fromList.disableProperty().bind(full);
         load.disableProperty().bind(full);
@@ -68,30 +104,92 @@ final class TeamSection {
         Button remove = new Button("Remove");
         remove.setOnAction(_ -> {
             int i = view.getSelectionModel().getSelectedIndex();
-            if (i >= 0) team.remove(i);
+            if (i < 0) return;
+            Unit removed = team.remove(i);
+            if (leader.get() == removed) leader.set(null);
+            if (assist.get() == removed) assist.set(null);
         });
         Button swap = new Button(isAttacker ? "Make attacker" : "Make defender");
         swap.setOnAction(_ -> {
             Unit selected = view.getSelectionModel().getSelectedItem();
-            if (selected != null) makeMain.accept(selected);
+            if (selected != null && makeMain != null) makeMain.accept(selected);
         });
         var none = view.getSelectionModel().selectedItemProperty().isNull();
+        Button lead = roleButton("Set leader", leader);
+        Button helper = roleButton("Set assist", assist);
+        lead.disableProperty().bind(none);
+        helper.disableProperty().bind(none);
+        leader.addListener(_ -> view.refresh());
+        assist.addListener(_ -> view.refresh());
         swap.disableProperty().bind(none);
         edit.disableProperty().bind(none);
         remove.disableProperty().bind(none);
 
         Label title = new Label();
         title.getStyleClass().add("field-label");
-        title.textProperty().bind(Bindings.format("Teammates (%d/%d)", Bindings.size(team), Unit.MAX_TEAMMATES));
-        Label note = new Label("Only Dominate skills count so far.");
+        title.textProperty().bind(Bindings.format("%s (%d/%d)", name, Bindings.size(team), capacity));
+        Label note = new Label(makeMain != null ? "Fights alongside this unit." : "Only legion-wide skills count.");
+        swap.setVisible(makeMain != null);
+        swap.setManaged(makeMain != null);
         note.getStyleClass().add("field-label");
 
         VBox.setVgrow(view, Priority.ALWAYS);
-        box.getChildren().setAll(title, view, new FlowPane(6, 6, create, fromList, load, edit, remove, swap), note);
+        box.getChildren().setAll(title, view, new FlowPane(6, 6, create, fromList, load, edit, remove, swap, lead, helper), note);
+    }
+
+    private Button roleButton(String text, ObjectProperty<Unit> role) {
+        Button button = new Button(text);
+        button.setOnAction(_ -> {
+            Unit selected = view.getSelectionModel().getSelectedItem();
+            role.set(role.get() == selected ? null : selected);
+        });
+        return button;
+    }
+
+    /** Keeps a role in step with the edited unit's own control for it. */
+    private void follow(ObjectProperty<Unit> role, BooleanProperty ownerHasIt) {
+        ownerHasIt.addListener((_, _, on) -> {
+            if (on) role.set(owner);
+            else if (role.get() == owner) role.set(null);
+        });
+        role.addListener((_, _, unit) -> ownerHasIt.set(unit == owner));
+    }
+
+    private String assistText(Unit unit) {
+        var a = unit.getAssistSkill();
+        if (a.isNone()) return "no assist skill";
+        if (a.getCap() <= 1) return a.getSkill().toString();
+        int total = Assists.value(a, divisionWis());
+        return a.getSkill() + " " + a.getLevel() + " +" + (total - a.getLevel()) + " = " + total;
+    }
+
+    int divisionWis() {
+        return fighterWis.getAsInt() + Assists.totalWis(team);
+    }
+
+    /** Runs the action whenever members are added, removed or edited. */
+    void onMembersChanged(Runnable action) {
+        team.addListener((ListChangeListener<Unit>) _ -> action.run());
+    }
+
+    void refresh() {
+        view.refresh();
+    }
+
+    /** Writes the chosen roles to the units. Called when the dialog is confirmed. */
+    void applyRoles(Unit fighter) {
+        if (ownDivision) {
+            fighter.setLeader(leader.get() == owner);
+            fighter.setAssisting(assist.get() == owner);
+        }
+        for (Unit member : team) {
+            member.setLeader(member == leader.get());
+            member.setAssisting(member == assist.get());
+        }
     }
 
     private int room() {
-        return Unit.MAX_TEAMMATES - team.size();
+        return capacity - team.size();
     }
 
     private void editSelected(boolean isAttacker, DmgCalController controller) {
@@ -103,6 +201,8 @@ final class TeamSection {
             Unit original = originals.remove(before);
             originals.put(after, original == null ? before : original);
             team.set(i, after);
+            if (leader.get() == before) leader.set(after);
+            if (assist.get() == before) assist.set(after);
         });
     }
 
@@ -125,6 +225,7 @@ final class TeamSection {
                 offered.putIfAbsent(mate, "teammate of " + u.getName());
         offered.remove(owner);
         team.forEach(offered::remove);
+        taken.get().forEach(offered::remove);
 
         if (offered.isEmpty()) {
             new Alert(Alert.AlertType.INFORMATION, "There are no other units or teammates to add.").showAndWait();
@@ -162,18 +263,17 @@ final class TeamSection {
                     return;
                 }
                 UnitStats s = choice.unit().totalStats();
-                setText(choice.label() + "  ·  ATK " + s.atk() + " DEF " + s.def() + " SPD " + s.spd());
+                setText(choice.label() + "  ·  ATK " + s.atk() + " DEF " + s.def() + " SPD " + s.spd() + " WIS " + s.wis());
             }
         };
     }
 
     private static String describe(Unit unit) {
-        UnitStats s = unit.totalStats();
         List<String> gear = new ArrayList<>();
         if (unit.hasTitle()) gear.add(unit.getTitle().getName());
         for (Equipment e : unit.getEquips())
             if (!e.isNone()) gear.add(e.name());
-        return unit.getName() + "\nATK " + s.atk() + " · DEF " + s.def() + " · SPD " + s.spd()
+        return unit.getName() + "  Lv " + unit.getLevel()
                 + (gear.isEmpty() ? "" : "\n" + String.join(" · ", gear));
     }
 
