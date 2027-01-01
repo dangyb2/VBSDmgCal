@@ -12,6 +12,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.controlsfx.control.SearchableComboBox;
 import vbsdmgcal.app.DmgCalApplication;
@@ -27,6 +28,8 @@ import vbsdmgcal.ui.*;
 
 import java.util.*;
 import java.util.function.BiConsumer;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 final class SkillSection {
     private static final Comparator<SkillLine> BY_SOURCE = Comparator.comparing(SkillLine::getSkillSource);
@@ -243,6 +246,33 @@ final class SkillSection {
 
     private void refreshLimit() {
         noSlotsLeft.set(unit != null && unit.getLimit() <= 0);
+    }
+
+    // ── hover tooltips ───────────────────────────────────────────────────────
+
+    /** The unit's races, read when the tooltip opens so it is never stale. */
+    void showRacesOnHover(Button button) {
+        showOnHover(button, () -> unit.getRaces().stream().map(Race::toString)
+                .collect(Collectors.joining("\n")));
+    }
+
+    /** Totals from the unit's own, leader, title and equipment skills. */
+    void showTraitSkillOnHover(Button button, TraitSkillType type) {
+        showOnHover(button, () -> unit.totalLoadOut().getTraits(type).entrySet().stream()
+                .sorted(Map.Entry.comparingByKey(Trait.COMPARATOR))
+                .map(e -> e.getKey() + "  " + e.getValue())
+                .collect(Collectors.joining("\n")));
+    }
+
+    private void showOnHover(Button button, Supplier<String> text) {
+        Tooltip tooltip = new Tooltip();
+        tooltip.setShowDelay(Duration.millis(200));
+        tooltip.setShowDuration(Duration.INDEFINITE);
+        tooltip.setOnShowing(_ -> {
+            String s = unit == null ? "" : text.get();
+            tooltip.setText(s.isEmpty() ? "None" : s);
+        });
+        button.setTooltip(tooltip);
     }
 
     // ── slay / sap / dominate dialogs ────────────────────────────────────────

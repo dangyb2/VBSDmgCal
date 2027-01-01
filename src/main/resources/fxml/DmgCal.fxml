@@ -36,7 +36,8 @@
                         </ImageView>
                     </graphic>
                 </Label>
-                <Region HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="attackerSearch" promptText="Search name..." HBox.hgrow="ALWAYS"/>
+                <Button text="Sort A–Z" styleClass="small" onAction="#onSortAttackersClick"/>
                 <Button text="+ Add" styleClass="small" onAction="#onAddAttackerClick"/>
             </HBox>
 
@@ -63,7 +64,8 @@
                         </ImageView>
                     </graphic>
                 </Label>
-                <Region HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="defenderSearch" promptText="Search name..." HBox.hgrow="ALWAYS"/>
+                <Button text="Sort A–Z" styleClass="small" onAction="#onSortDefendersClick"/>
                 <Button text="+ Add" styleClass="small" onAction="#onAddDefenderClick"/>
             </HBox>
 
@@ -100,8 +102,12 @@
             </HBox>
 
         </VBox>
-        <Button fx:id="calB" text="Calculate" prefWidth="200" prefHeight="50" styleClass="primary, calculate"
-                onAction="#onCalculateButtonClick"/>
+        <SplitMenuButton fx:id="calB" text="Calculate" prefWidth="200" prefHeight="50"
+                         styleClass="calculate-split" onAction="#onCalculateButtonClick">
+            <items>
+                <MenuItem fx:id="calSelectedB" text="Calculate Selected" onAction="#onCalculateSelectedClick"/>
+            </items>
+        </SplitMenuButton>
     </HBox>
 
 </VBox>

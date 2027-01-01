@@ -258,3 +258,21 @@
     -fx-min-height: 5; -fx-pref-height: 5; -fx-max-height: 5;
     -fx-effect: dropshadow(one-pass-box, rgba(0,0,0,0.9), 2, 1, 0, 0); /* readable on any icon */
 }
+.split-menu-button.calculate-split > .label,
+.split-menu-button.calculate-split > .arrow-button {
+    -fx-background-color: #1a5aaa;
+    -fx-text-fill: white;
+    -fx-cursor: hand;
+}
+.split-menu-button.calculate-split > .label { -fx-alignment: center; }
+.split-menu-button.calculate-split > .arrow-button > .arrow { -fx-background-color: white; }
+.split-menu-button.calculate-split:disabled { -fx-opacity: 0.5; }
+.split-menu-button.calculate-split > .label {
+    -fx-background-radius: 4 0 0 4;
+}
+.split-menu-button.calculate-split > .arrow-button {
+    -fx-background-radius: 0 4 4 0;
+    -fx-border-color: transparent transparent transparent #ffffff55;
+}
+.split-menu-button.calculate-split > .label:hover,
+.split-menu-button.calculate-split > .arrow-button:hover { -fx-background-color: #164d90; }

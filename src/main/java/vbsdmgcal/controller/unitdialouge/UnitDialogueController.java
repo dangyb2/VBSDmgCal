@@ -14,6 +14,7 @@ import org.controlsfx.control.SearchableComboBox;
 import vbsdmgcal.app.DmgCalApplication;
 import vbsdmgcal.controller.DmgCalController;
 import vbsdmgcal.controller.RaceDialogueController;
+import vbsdmgcal.model.skill.TraitSkillType;
 import vbsdmgcal.io.GameDataLoader;
 import vbsdmgcal.model.equipment.Equipment;
 import vbsdmgcal.model.skill.Skill;
@@ -32,6 +33,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class UnitDialogueController {
+    @FXML
+    private Button raceButton, slayButton, sapButton, dominateButton, boostButton, commandButton;
     @FXML
     private SearchableComboBox<UnitTemplate> unitTemplateComboBox;
     @FXML
@@ -82,6 +85,12 @@ public class UnitDialogueController {
         titleSection = new TitleSection(heroTitleCombo, prefixTitleCombo, suffixTitleCombo, this::onBuildChanged);
         skillSection = new SkillSection(skillBox, addNormalSkillCombo, addSkillValueField,
                 addSkillBtn, assistCheck, statsSection::refreshStats);
+        skillSection.showRacesOnHover(raceButton);
+        skillSection.showTraitSkillOnHover(slayButton, TraitSkillType.SLAY);
+        skillSection.showTraitSkillOnHover(sapButton, TraitSkillType.SAP);
+        skillSection.showTraitSkillOnHover(dominateButton, TraitSkillType.DOMINATE);
+        skillSection.showTraitSkillOnHover(boostButton, TraitSkillType.BOOST);
+        skillSection.showTraitSkillOnHover(commandButton, TraitSkillType.COMMAND);
         setupTemplateDropdown();
         setupIconButtons();
         setupLeaderToggle();

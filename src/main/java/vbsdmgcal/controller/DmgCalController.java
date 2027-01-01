@@ -5,6 +5,10 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.TransferMode;
 import javafx.geometry.Pos;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
@@ -46,6 +50,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Locale;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -71,7 +78,14 @@ public class DmgCalController {
     @FXML
     private Button editDefenderB, dupDefenderB, removeDefenderB;
     @FXML
-    private Button calB;
+    private SplitMenuButton calB;
+    @FXML
+    private MenuItem calSelectedB;
+    @FXML
+    private TextField attackerSearch, defenderSearch;
+    /** The unit being dragged, and the list view it came from. */
+    private Unit draggedUnit;
+    private ListView<Unit> dragSource;
     @FXML
     private MenuItem saveMenuItem, saveAsMenuItem, saveAllMenuItem;
     @FXML private Spinner<Integer> numberOfTurnsSpinner;
@@ -83,12 +97,20 @@ public class DmgCalController {
     private static final Map<String, Image> ICON_CACHE = new ConcurrentHashMap<>();
     private final File defaultDir = new File(System.getProperty("user.dir"));
     private Catalog catalog;
-    /** Snapshot of the selected units. Only one of the two lists can have a selection at a time. */
-    private List<Unit> selectedUnits() {
-        List<Unit> defenders = defenderView.getSelectionModel().getSelectedItems();
-        return List.copyOf(defenders.isEmpty()
-                ? attackerView.getSelectionModel().getSelectedItems()
-                : defenders);
+    /** Snapshot of the units selected on one side. */
+    private List<Unit> selected(boolean isAttacker) {
+        return viewFor(isAttacker).getSelectionModel().getSelectedItems().stream()
+                .filter(Objects::nonNull).toList();
+    }
+
+    private static void setupSearch(TextField field, ListView<Unit> view, ObservableList<Unit> list) {
+        FilteredList<Unit> shown = new FilteredList<>(list);
+        view.setItems(shown);
+        field.textProperty().addListener((_, _, text) -> {
+            String query = text.strip().toLowerCase(Locale.ROOT);
+            view.getSelectionModel().clearSelection();
+            shown.setPredicate(u -> u.getName().toLowerCase(Locale.ROOT).contains(query));
+        });
     }
 
     private void showNoUnit() {
@@ -113,15 +135,15 @@ public class DmgCalController {
                 }));
     }
     public void initialize() {
-        attackerView.setItems(attackerList);
-        defenderView.setItems(defenderList);
+        setupSearch(attackerSearch, attackerView, attackerList);
+        setupSearch(defenderSearch, defenderView, defenderList);
         // Ctrl/Shift-click to select several units (for Save, Duplicate, Remove).
         attackerView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         defenderView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         ObservableList<Unit> a = attackerView.getSelectionModel().getSelectedItems();
         ObservableList<Unit> d = defenderView.getSelectionModel().getSelectedItems();
         divisionMenuItem.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> !fitsDivision(a.size()) && !fitsDivision(d.size()),
+                () -> a.isEmpty() == d.isEmpty() || !fitsDivision(a.size() + d.size()),
                 a, d));
         // --- BINDINGS FOR ATTACKER BUTTONS ---
         BooleanBinding noAttackerSelected = bindPanelButtons(attackerView, dupAttackerB, editAttackerB, removeAttackerB);
@@ -139,30 +161,23 @@ public class DmgCalController {
                 }
         );
 
+        calSelectedB.disableProperty().bind(noAttackerSelected.or(noDefenderSelected));
+
         saveMenuItem.disableProperty().bind(noAttackerSelected.and(noDefenderSelected));
         saveAsMenuItem.disableProperty().bind(noAttackerSelected.and(noDefenderSelected));
 
         saveAllMenuItem.disableProperty().bind(
                 new BooleanBinding() {
                     {
-                        super.bind(attackerView.getItems(), defenderView.getItems());
+                        super.bind(attackerList, defenderList);
                     }
 
                     @Override
                     protected boolean computeValue() {
-                        return attackerView.getItems().isEmpty() && defenderView.getItems().isEmpty();
+                        return attackerList.isEmpty() && defenderList.isEmpty();
                     }
                 }
         );
-
-        // --- SELECTION LOGIC (Keep it unambiguous for Saving) ---
-        attackerView.getSelectionModel().selectedItemProperty().addListener((_, _, newVal) -> {
-            if (newVal != null) defenderView.getSelectionModel().clearSelection();
-        });
-
-        defenderView.getSelectionModel().selectedItemProperty().addListener((_, _, newVal) -> {
-            if (newVal != null) attackerView.getSelectionModel().clearSelection();
-        });
 
         // --- DOUBLE CLICK TO EDIT ---
         attackerView.setOnMouseClicked(event -> {
@@ -171,8 +186,8 @@ public class DmgCalController {
         defenderView.setOnMouseClicked(event -> {
             if (event.getClickCount() == 2 && !defenderView.getSelectionModel().isEmpty()) onEditDefenderClick();
         });
-        attackerView.setCellFactory(_ -> createUnitCell());
-        defenderView.setCellFactory(_ -> createUnitCell());
+        attackerView.setCellFactory(_ -> draggable(createUnitCell(), attackerList));
+        defenderView.setCellFactory(_ -> draggable(createUnitCell(), defenderList));
         IconCombo.setup(moonCombo, MoonCycle.NONE, MoonCycle.values(), MoonCycle::getIconPath);
         setupIntSpinner(numberOfTurnsSpinner);
         numberOfTurnsSpinner.setEditable(true);
@@ -239,19 +254,12 @@ public class DmgCalController {
                 header.getChildren().add(name);
 
                 TextFlow loadout = new TextFlow();
-                int teammates = unit.getTeammates().size();
                 int legion = unit.getLegionMembers().size();
                 if (legion > 0) {
                     Text others = new Text(" +" + legion + " in other divisions ");
                     others.getStyleClass().add("loadout-text");
                     others.setStyle("-fx-fill: #8fc7ff;");
                     loadout.getChildren().add(others);
-                }
-                if (teammates > 0) {
-                    Text team = new Text("+" + teammates + (teammates == 1 ? " teammate" : " teammates"));
-                    team.getStyleClass().add("loadout-text");
-                    team.setStyle("-fx-fill: #8fc7ff;");
-                    loadout.getChildren().add(team);
                 }
                 if (unit.hasTitle())
                     addSegment(loadout, unit.getTitle().getName(), SkillSource.TITLE);
@@ -277,6 +285,66 @@ public class DmgCalController {
             }
         };
     }
+    /** Lets the cell be dragged to reorder its list. Dragging a selected unit moves the whole selection. */
+    private ListCell<Unit> draggable(ListCell<Unit> cell, ObservableList<Unit> list) {
+        cell.setOnDragDetected(e -> {
+            if (cell.isEmpty()) return;
+            draggedUnit = cell.getItem();
+            dragSource = cell.getListView();
+            Dragboard db = cell.startDragAndDrop(TransferMode.MOVE);
+            ClipboardContent content = new ClipboardContent();
+            content.putString(draggedUnit.getName());
+            db.setContent(content);
+            e.consume();
+        });
+        cell.setOnDragOver(e -> {
+            if (draggedUnit != null && dragSource == cell.getListView())    // same side only
+                e.acceptTransferModes(TransferMode.MOVE);
+            e.consume();
+        });
+        cell.setOnDragDropped(e -> {
+            moveUnits(cell.getListView(), list, cell.isEmpty() ? null : cell.getItem());
+            e.setDropCompleted(true);
+            e.consume();
+        });
+        cell.setOnDragDone(_ -> {
+            draggedUnit = null;
+            dragSource = null;
+        });
+        return cell;
+    }
+
+    /** @param target the unit dropped on, or null for the end of the list */
+    private void moveUnits(ListView<Unit> view, ObservableList<Unit> list, Unit target) {
+        List<Unit> selection = List.copyOf(view.getSelectionModel().getSelectedItems());
+        List<Unit> moved = selection.contains(draggedUnit)
+                ? list.stream().filter(selection::contains).toList()
+                : List.of(draggedUnit);
+        if (moved.contains(target)) return;
+
+        boolean down = target != null && list.indexOf(target) > list.indexOf(draggedUnit);
+        list.removeAll(moved);
+        list.addAll(target == null ? list.size() : list.indexOf(target) + (down ? 1 : 0), moved);
+        select(view, moved);
+    }
+
+    private static void select(ListView<Unit> view, List<Unit> units) {
+        view.getSelectionModel().clearSelection();
+        for (Unit u : units) {
+            int i = view.getItems().indexOf(u);     // absent if the search hides it
+            if (i >= 0) view.getSelectionModel().select(i);
+        }
+    }
+
+    private void sortByName(boolean isAttacker) {
+        List<Unit> selection = selected(isAttacker);
+        listFor(isAttacker).sort(Comparator.comparing(Unit::getName, String.CASE_INSENSITIVE_ORDER));
+        select(viewFor(isAttacker), selection);
+    }
+
+    @FXML private void onSortAttackersClick() { sortByName(true); }
+    @FXML private void onSortDefendersClick() { sortByName(false); }
+
     private static int divisionWis(Unit main, Unit assistingUnit) {
         if (assistingUnit == main || main.getTeammates().contains(assistingUnit)) {
             return main.totalStats().wis() + Assists.totalWis(main.getTeammates());
@@ -434,9 +502,11 @@ public class DmgCalController {
 
     @FXML
     private void onMakeDivisionClick() {
-        List<Unit> selected = selectedUnits();
-        if (!fitsDivision(selected.size())) return;
-        makeDivision(selected);
+        List<Unit> attackers = selected(true), defenders = selected(false);
+        if (!attackers.isEmpty() && !defenders.isEmpty()) return;     // a division is on one side
+        List<Unit> members = attackers.isEmpty() ? defenders : attackers;
+        if (!fitsDivision(members.size())) return;
+        makeDivision(members);
         attackerView.refresh();
         defenderView.refresh();
     }
@@ -549,11 +619,20 @@ public class DmgCalController {
     // ─── SHARED ACTIONS ─────────────────────────────────────────────────────
     @FXML
     private void onCalculateButtonClick() {
+        showDamageTable(attackerView.getItems(), defenderView.getItems());     // visible units only
+    }
+
+    @FXML
+    private void onCalculateSelectedClick() {
+        showDamageTable(selected(true), selected(false));
+    }
+
+    private void showDamageTable(List<Unit> attackers, List<Unit> defenders) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/Table.fxml"));
             Parent root = loader.load();
             TableController tableController = loader.getController();
-            tableController.updateDamagePotential(attackerView.getItems(), defenderView.getItems(), timeOfDay,
+            tableController.updateDamagePotential(attackers, defenders, timeOfDay,
                     moonCombo.getValue(), numberOfTurnsSpinner.getValue());
             Stage stage = new Stage();
             stage.setTitle("Damage Potential Table");
@@ -572,35 +651,37 @@ public class DmgCalController {
         }
     }
 
-    /** Saves every selected unit into the default Attackers/Defenders folder. */
+    /** Saves every selected unit, on both sides, into the default Attackers/Defenders folders. */
     public void onSaveButtonClick() {
-        List<Unit> units = selectedUnits();
-        if (units.isEmpty()) {
+        if (selected(true).isEmpty() && selected(false).isEmpty()) {
             showNoUnit();
             return;
         }
-        UnitRole role = selectedRole();
-        saveUnitsToDir(units, role, defaultDir.toPath().resolve(role.dir));
+        for (UnitRole role : UnitRole.values())
+            saveUnitsToDir(selected(role == UnitRole.ATTACKER), role, defaultDir.toPath().resolve(role.dir));
     }
 
     /** One unit: pick a file name. Several units: pick a folder, files are named after the units. */
     public void onSaveAsButtonClick() {
-        List<Unit> units = selectedUnits();
-        if (units.isEmpty()) {
+        List<Unit> attackers = selected(true), defenders = selected(false);
+        int count = attackers.size() + defenders.size();
+        if (count == 0) {
             showNoUnit();
             return;
         }
-        UnitRole role = selectedRole();
 
-        if (units.size() > 1) {
+        if (count > 1) {
             DirectoryChooser dc = new DirectoryChooser();
-            dc.setTitle("Save " + units.size() + " Units To Folder");
+            dc.setTitle("Save " + count + " Units To Folder");
             if (defaultDir.exists()) dc.setInitialDirectory(defaultDir);
             File dir = dc.showDialog(getStage());
-            if (dir != null) saveUnitsToDir(units, role, dir.toPath());
+            if (dir == null) return;
+            saveUnitsToDir(attackers, UnitRole.ATTACKER, dir.toPath());
+            saveUnitsToDir(defenders, UnitRole.DEFENDER, dir.toPath());
             return;
         }
-        Unit unit = units.getFirst();
+        UnitRole role = attackers.isEmpty() ? UnitRole.DEFENDER : UnitRole.ATTACKER;
+        Unit unit = attackers.isEmpty() ? defenders.getFirst() : attackers.getFirst();
 
         FileChooser fc = new FileChooser();
         fc.setTitle("Save Unit As");
@@ -614,13 +695,8 @@ public class DmgCalController {
         saveUnitTo(unit, Path.of(p));
     }
 
-    private UnitRole selectedRole() {
-        return defenderView.getSelectionModel().getSelectedItems().isEmpty()
-                ? UnitRole.ATTACKER : UnitRole.DEFENDER;
-    }
-
     private void saveUnitsToDir(List<Unit> units, UnitRole role, Path dir) {
-        Set<Path> used = new HashSet<>();
+        Set<String> used = new HashSet<>();
         List<String> failed = new ArrayList<>();
         for (Unit u : units) {
             Path p = uniquePath(dir, fileSafe(u.getName()), role.ext, used);
@@ -634,32 +710,16 @@ public class DmgCalController {
     }
 
     /** Units can share a name; "Goblin", "Goblin_2", ... so they don't overwrite each other in one batch. */
-    private static Path uniquePath(Path dir, String base, String ext, Set<Path> used) {
-        Path p = dir.resolve(base + ext);
-        for (int n = 2; !used.add(p); n++)
-            p = dir.resolve(base + "_" + n + ext);
-        return p;
+    private static Path uniquePath(Path dir, String base, String ext, Set<String> used) {
+        String name = base;
+        for (int n = 2; !used.add(name.toLowerCase(Locale.ROOT)); n++)    // Windows ignores case
+            name = base + "_" + n;
+        return dir.resolve(name + ext);
     }
 
     public void onSaveAllButtonClick() {
-        saveAll(attackerList, UnitRole.ATTACKER);
-        saveAll(defenderList, UnitRole.DEFENDER);
-    }
-
-    private void saveAll(List<Unit> units, UnitRole role) {
-
-        List<String> failed = new ArrayList<>();
-        for (int i = 0; i < units.size(); i++) {
-            Unit u = units.get(i);
-            Path p = defaultDir.toPath().resolve(role.dir)
-                    .resolve(String.format("%02d_%s%s", i + 1, fileSafe(u.getName()), role.ext));
-            try {
-                FileManager.saveUnit(u, p, catalog);
-            } catch (IOException | RuntimeException e) {
-                failed.add(u.getName() + ": " + e);
-            }
-        }
-        if (!failed.isEmpty()) DmgCalApplication.showAlert("Some units failed to save", String.join("\n", failed));
+        saveUnitsToDir(attackerList, UnitRole.ATTACKER, defaultDir.toPath().resolve(UnitRole.ATTACKER.dir));
+        saveUnitsToDir(defenderList, UnitRole.DEFENDER, defaultDir.toPath().resolve(UnitRole.DEFENDER.dir));
     }
 
     @FXML
@@ -673,6 +733,7 @@ public class DmgCalController {
 
         File[] files = dir.listFiles((_, name) -> UnitRole.fromFileName(name) != null);
         if (files == null) return;
+        Arrays.sort(files, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
 
         LoadReport report = new LoadReport();          // one report for the whole folder
         for (File f : files) loadUnitFromFile(f, report);
@@ -712,7 +773,7 @@ public class DmgCalController {
         if (role == null) return;
         try {
             Unit unit = FileManager.loadUnit(file.toPath(), catalog, report);
-            (role == UnitRole.ATTACKER ? attackerView : defenderView).getItems().add(unit);
+            listFor(role == UnitRole.ATTACKER).add(unit);
         } catch (IOException | RuntimeException e) {
             report.error("file", file.getName(), e);   // one bad file doesn't stop a folder load
         }
@@ -780,14 +841,12 @@ public class DmgCalController {
         newUnit.setSaveId(oldUnit.getSaveId());
         replaceUnit(oldUnit, newUnit);          // also updates the teams that contain it
         if (i < 0) list.add(newUnit);
-        (isAttacker ? defenderView : attackerView).getSelectionModel().clearSelection();
     }
     public void unitAddedAsCopy(Unit copy, boolean isAttacker) {
         ObservableList<Unit> list = listFor(isAttacker);
         copy.setSaveId(null);
         list.add(copy);
-        (isAttacker ? defenderView : attackerView).getSelectionModel().clearSelection();
-        viewFor(isAttacker).getSelectionModel().clearAndSelect(list.size() - 1);
+        select(viewFor(isAttacker), List.of(copy));
     }
     public void setCatalog(@NotNull Catalog catalog) {
         this.catalog = Objects.requireNonNull(catalog);

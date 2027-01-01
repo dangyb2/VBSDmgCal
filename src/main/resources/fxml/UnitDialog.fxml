@@ -69,17 +69,17 @@
                             <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
                             <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
                         </columnConstraints>
-                        <Button text="Race" onAction="#onRaceClicked" maxWidth="Infinity"
+                        <Button fx:id="raceButton" text="Race" onAction="#onRaceClicked" maxWidth="Infinity"
                                 GridPane.columnIndex="0" GridPane.rowIndex="0" GridPane.hgrow="ALWAYS"/>
-                        <Button text="Slay" onAction="#onSlayClicked" maxWidth="Infinity"
+                        <Button fx:id="slayButton" text="Slay" onAction="#onSlayClicked" maxWidth="Infinity"
                                 GridPane.columnIndex="1" GridPane.rowIndex="0" GridPane.hgrow="ALWAYS"/>
-                        <Button text="Sap" onAction="#onSapClicked" maxWidth="Infinity"
+                        <Button fx:id="boostButton" text="Boost" onAction="#onBoostClicked" maxWidth="Infinity"
                                 GridPane.columnIndex="0" GridPane.rowIndex="1" GridPane.hgrow="ALWAYS"/>
-                        <Button text="Dominate" onAction="#onDominateClicked" maxWidth="Infinity"
+                        <Button fx:id="commandButton" text="Command" onAction="#onCommandClicked" maxWidth="Infinity"
                                 GridPane.columnIndex="1" GridPane.rowIndex="1" GridPane.hgrow="ALWAYS"/>
-                        <Button text="Boost" onAction="#onBoostClicked" maxWidth="Infinity"
+                        <Button fx:id="sapButton" text="Sap" onAction="#onSapClicked" maxWidth="Infinity"
                                 GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.hgrow="ALWAYS"/>
-                        <Button text="Command" onAction="#onCommandClicked" maxWidth="Infinity"
+                        <Button fx:id="dominateButton" text="Dominate" onAction="#onDominateClicked" maxWidth="Infinity"
                                 GridPane.columnIndex="1" GridPane.rowIndex="2" GridPane.hgrow="ALWAYS"/>
                     </GridPane>
                 </VBox>
