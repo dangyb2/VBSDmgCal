@@ -6,6 +6,8 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.TextArea;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import vbsdmgcal.controller.DmgCalController;
@@ -53,8 +55,24 @@ public class DmgCalApplication extends Application {
     public static void showAlert(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle(title);
-        alert.setHeaderText(message);
+        String text = String.valueOf(message);
+        if (text.length() > 200 || text.lines().count() > 3) {   // long reports must scroll
+            TextArea area = new TextArea(text);
+            area.setEditable(false);
+            area.setWrapText(true);
+            alert.setHeaderText(title);
+            alert.getDialogPane().setContent(area);
+        } else {
+            alert.setHeaderText(text);
+        }
+        theme(alert);
         alert.showAndWait();
+    }
+
+    /** Dialogs have their own scene, so they need the stylesheet added to them. */
+    public static void theme(Dialog<?> dialog) {
+        dialog.getDialogPane().getStylesheets().add(
+                DmgCalApplication.class.getResource("/css/style.css").toExternalForm());
     }
 
 }

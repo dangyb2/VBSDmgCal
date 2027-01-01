@@ -8,13 +8,12 @@ public record UnitStats(int hp, int atk, int def, int spd, int wis) {
     }
 
     public UnitStats {
-        if (wis < 0 || wis > MAX_STATS) throw new IllegalArgumentException("WIS out of range");
-        if (hp < MIN_STATS || atk < MIN_STATS || def < MIN_STATS || spd < MIN_STATS) {
+        if (hp < MIN_STATS || atk < MIN_STATS || def < MIN_STATS || spd < MIN_STATS || wis<MIN_STATS) {
             throw new IllegalArgumentException(
                     "Stats must be greater than zero"
             );
         }
-        if (hp > MAX_STATS || atk > MAX_STATS || def > MAX_STATS || spd > MAX_STATS) {
+        if (hp > MAX_STATS || atk > MAX_STATS || def > MAX_STATS || spd > MAX_STATS ||  wis>MAX_STATS) {
             throw new IllegalArgumentException(
                     "Stats must be at most " + MAX_STATS
             );

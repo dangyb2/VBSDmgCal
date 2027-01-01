@@ -17,6 +17,7 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import org.controlsfx.control.SearchableComboBox;
 import org.jetbrains.annotations.NotNull;
+import vbsdmgcal.app.DmgCalApplication;
 import vbsdmgcal.combat.Assists;
 import vbsdmgcal.controller.DmgCalController;
 import vbsdmgcal.model.equipment.Equipment;
@@ -316,7 +317,9 @@ final class TeamSection {
         taken.get().forEach(offered::remove);
 
         if (offered.isEmpty()) {
-            new Alert(Alert.AlertType.INFORMATION, "There are no other units or teammates to add.").showAndWait();
+            Alert info = new Alert(Alert.AlertType.INFORMATION, "There are no other units or teammates to add.");
+            DmgCalApplication.theme(info);
+            info.showAndWait();
             return;
         }
         List<Choice> choices = new ArrayList<>();
@@ -333,6 +336,7 @@ final class TeamSection {
 
         Dialog<Choice> dialog = new Dialog<>();
         dialog.initOwner(view.getScene().getWindow());
+        DmgCalApplication.theme(dialog);
         dialog.setTitle("Add teammate");
         dialog.setHeaderText("Pick a unit or another unit's teammate. Open the box to search.");
         dialog.getDialogPane().setContent(box);

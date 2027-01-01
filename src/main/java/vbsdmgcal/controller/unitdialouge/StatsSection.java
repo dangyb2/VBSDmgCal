@@ -27,7 +27,8 @@ final class StatsSection {
         bind(spd, 1, 99999, stat(3), () -> unit.totalStats().spd());
         bind(wis, UnitStats.MIN_STATS, UnitStats.MAX_STATS, Unit::setDesiredWis, () -> unit.totalStats().wis());
         bind(exp,       0, 9_999_999, Unit::setExp,       () -> unit.getExp());
-        bind(level, 1, 317,       Unit::setLevel, () -> unit.getLevel());
+        // setLevel resets EXP to the level's minimum, so only call it on a real change
+        bind(level, 1, 317,       (u, v) -> { if (v != u.getLevel()) u.setLevel(v); }, () -> unit.getLevel());
         bind(magnitude, 0, 100,       Unit::setMagnitude, () -> unit.getMagnitude());
         bind(valor,     0, 100,       Unit::setValor,     () -> unit.getValor());
         bind(cost,      1, 99,        Unit::setCost,      () -> unit.getCost());

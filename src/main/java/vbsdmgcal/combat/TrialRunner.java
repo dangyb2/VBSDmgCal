@@ -162,14 +162,12 @@ final class TrialRunner {
         }
     }
 
-    /**
-     * A target that can revive gets back up, which is not yet a kill. Once it dies for good it
-     * counts, and a fresh full-HP target takes its place with Revive/Recovery available again.
-     */
-    private static void recordKill(Combatant target, Tally tally) {
+    private void recordKill(Combatant target, Tally tally) {
         if (tryRevive(target)) return;
-        target.getCombatStats().setHp(target.maxHp);
-        target.getAilments().resetRevival();
+        defenderStart.restore(target);
+        for (int e = 0; e < tally.evolveStacks; e++) {
+            gainStatsFromSkill(target, Skill.EVOLVE);
+        }
         tally.kills++;
         if (tally.wildFangProcs < MAX_WILD_FANG_PROCS) tally.wildFangProcs++;
     }
@@ -191,13 +189,14 @@ final class TrialRunner {
             }
             gainStatsFromSkill(enemy, Skill.EVOLVE);
         }
+        tally.evolveStacks++;
         gainStatsFromSkill(attacker, Skill.EVOLVE);
     }
 
     /** Running totals for one trial. */
     private static final class Tally {
         double dealt, taken, crit, avoid;
-        int swings, kills, wildFangProcs;
+        int swings, kills, wildFangProcs, evolveStacks;
         boolean dead;
     }
 

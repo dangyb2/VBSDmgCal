@@ -1,8 +1,11 @@
 package vbsdmgcal.controller;
 
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.layout.FlowPane;
 import javafx.stage.Stage;
 import vbsdmgcal.model.trait.MoonCycle;
@@ -22,6 +25,8 @@ import static vbsdmgcal.model.trait.MoonCycle.VALID_FOR_SKILL;
 public class TraitSkillDialogueController {
     @FXML
     private FlowPane skillPane;
+    @FXML
+    private Button okButton;
     private Set<TraitSkillInput> traitSkillInputs;
     private Runnable clearAction;
     private BiConsumer<Trait, Integer> putAction;
@@ -43,6 +48,10 @@ public class TraitSkillDialogueController {
             addTrait(cycle, readOnlyMap);
 
         skillPane.getChildren().addAll(traitSkillInputs);
+
+        BooleanBinding anyMissing = Bindings.createBooleanBinding(() -> false);
+        for (TraitSkillInput input : traitSkillInputs) anyMissing = anyMissing.or(input.missingValue());
+        okButton.disableProperty().bind(anyMissing);
     }
 
     private void addTrait(Trait trait, Map<Trait, Integer> existing) {

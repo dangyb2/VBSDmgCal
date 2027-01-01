@@ -1,5 +1,6 @@
 package vbsdmgcal.ui;
 
+import javafx.beans.binding.BooleanBinding;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.geometry.Pos;
@@ -29,6 +30,11 @@ public class TraitSkillInput extends HBox {
             skillValueInput.setText(String.valueOf(value));
         });
         getChildren().addAll(traitToggle, skillValueInput);
+    }
+
+    /** True while the trait is ticked but has no value. */
+    public BooleanBinding missingValue() {
+        return traitToggle.selectedProperty().and(skillValueInput.textProperty().isEmpty());
     }
 
     public boolean isSelected() {

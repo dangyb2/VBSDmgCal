@@ -12,7 +12,7 @@
     </padding>
     <FlowPane fx:id="skillPane" styleClass="choice-pane" hgap="10" vgap="10" prefWrapLength="600"/>
     <HBox alignment="CENTER" spacing="20.0">
-        <Button text="OK" styleClass="primary" onAction="#handleOk"/>
+        <Button fx:id="okButton" text="OK" styleClass="primary" onAction="#handleOk"/>
         <Button text="Cancel" onAction="#handleCancel"/>
     </HBox>
 </VBox>

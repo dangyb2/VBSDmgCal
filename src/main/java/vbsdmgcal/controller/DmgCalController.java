@@ -513,6 +513,7 @@ public class DmgCalController {
             Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
                     "This replaces the teammates these units already have.");
             confirm.initOwner(getStage());
+            DmgCalApplication.theme(confirm);
             if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
         }
         for (Unit member : members)
@@ -768,6 +769,7 @@ public class DmgCalController {
         alert.setTitle("Error");
         alert.setHeaderText("An error occurred");
         alert.setContentText(e.getClass().getSimpleName() + ": " + e.getMessage());
+        DmgCalApplication.theme(alert);
         alert.showAndWait();
     }
 
