@@ -126,7 +126,7 @@ public class Combatant {
      */
     int shared(@NotNull Skill skill) {
         int level = getSkill(skill);
-        if (skill.scope() == Skill.Scope.DIVISION_ALL || skill.scope() == Skill.Scope.LEGION_ALL) {
+        if (skill.scope == Skill.Scope.DIVISION_ALL || skill.scope == Skill.Scope.LEGION_ALL) {
             level = Math.min(skill.cap, level + total(allies, skill));
         }
         return level;

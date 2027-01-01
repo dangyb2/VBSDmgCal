@@ -64,7 +64,7 @@ final class StatBuilder {
 
     /** The level of a stat buff that reaches {@code self}, according to the skill's scope. */
     private static int received(Combatant self, Skill skill) {
-        return switch (skill.scope()) {
+        return switch (skill.scope) {
             case SELF -> self.getSkill(skill);
             case DIVISION_OTHERS -> total(self.getAllies(), skill);
             case DIVISION_ALL -> self.getSkill(skill) + total(self.getAllies(), skill);

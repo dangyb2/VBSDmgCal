@@ -33,7 +33,7 @@ public final class Assists {
             int value = value(assist, totalWis(division));
 
             for (List<Unit> receiving : out) {
-                if (skill.scope() == Skill.Scope.SELF) {
+                if (skill.scope == Skill.Scope.SELF) {
                     receiving.forEach(u -> u.grant(skill, value));
                 } else {
                     receiving.stream().filter(Unit::isLeader).findFirst()

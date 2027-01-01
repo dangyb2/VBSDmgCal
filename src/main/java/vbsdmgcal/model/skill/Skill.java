@@ -29,7 +29,7 @@ public enum Skill {
     LEGION_ATTACK(3),
     FOCUSED_ATTACK(1),
     HELMET_SPLIT(75),
-    DIMENSIONAL_SLASH(75),
+    DIMENSIONAL_SLASH(75), // Gives Parry
     CRITICAL_BOOST,
     LETHAL_CRITICAL,
     MAX_POWER_ATTACK,
@@ -42,12 +42,12 @@ public enum Skill {
     GIANT_SLAY,
     COUNTER_RESIST(90),
     DEFENSE_ONLY(1),
-    COUNTER_AMP,
+    COUNTER_AMP, // Counter Amp 1 = x2 counter damage
     HARDY_PHYSIQUE(90),
     GODLY_PHYSIQUE(98),
     TINY_PHYSIQUE(80),
     SLAYER_DEFENSE(100),
-    INTANGIBLE_BODY,
+    INTANGIBLE_BODY(50),
     CRITICAL_RESIST,
     LETHAL_RESIST,
     RESIST_AILMENT(1),
@@ -137,7 +137,7 @@ public enum Skill {
     public enum Scope {SELF, DIVISION_OTHERS, DIVISION_ALL, LEGION_OTHERS, LEGION_ALL}
 
     public final int cap;
-    private Scope scope = Scope.SELF;
+    public final Scope scope;
 
     private Set<Skill> immuneSkills = Set.of();
     private Set<Race> immuneRaces = Set.of();
@@ -164,12 +164,6 @@ public enum Skill {
         return EnumToString.convert(this.name());
     }
 
-    /**
-     * Only read for the stat buffs built in StatBuilder.
-     */
-    public Scope scope() {
-        return scope;
-    }
 
     // --- Immunities ---
 

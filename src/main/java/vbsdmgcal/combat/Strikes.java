@@ -19,7 +19,6 @@ final class Strikes {
     private static final double COUNTER_ATTACK_REDUCTION_MODIFIER = 3;
     private static final double BASE_CRIT_DMG = 1.5;
     private static final double LETHAL_CRIT_DEF_MODIFIER = 0.75;
-    private static final double INTANGIBLE_BODY_REDUCTION_CAP = 60.0;
     private static final double DEFENSE_ONLY_MODIFIER = 0.5;
     private static final double MULTI_ATK_DMG_PER_LV = 0.35;
     private static final int MULTI_ATK_REDUCTION_PER_LVL = 5;
@@ -117,8 +116,8 @@ final class Strikes {
         if (self.hasSkill(Skill.DIMENSIONAL_SLASH))
             return true;
         if (self.hasSkill(Skill.RANGED_ATTACK)) {
-            if (opponent.shared(Skill.RANGED_NULL) == 0)
-                return true;
+            if (opponent.shared(Skill.RANGED_NULL) > 0)
+                return false;
             return !self.isDebuffedByTime(timeOfDay);
         }
         return false;
@@ -138,9 +137,7 @@ final class Strikes {
     }
 
     static int calculateCritChanceModifier(Combatant attacker, Combatant defender) {
-        int ib = defender.getSkill(Skill.INTANGIBLE_BODY);
-        if (attacker.getSkill(Skill.HEART_PIERCE) > 0)
-            ib = Math.max(0, ib - (int) HEART_PIERCE_REDUCTION);
+        int ib = attacker.hasSkill(Skill.HEART_PIERCE) ? 0 : defender.getSkill(Skill.INTANGIBLE_BODY);
         return attacker.getSkill(Skill.CRITICAL_BOOST) - defender.getSkill(Skill.CRITICAL_RESIST) - ib;
 
     }
@@ -242,7 +239,7 @@ final class Strikes {
     }
 
     static double calculateDefenderMitigation(Combatant self, Combatant opponent) {
-        double ibMul = 1 - (Math.min(INTANGIBLE_BODY_REDUCTION_CAP, self.getSkill(Skill.INTANGIBLE_BODY))) / 100.0;
+        double ibMul = 1 - self.getSkill(Skill.INTANGIBLE_BODY) / 100.0;
         if (opponent.getSkill(Skill.HEART_PIERCE) > 0)
             ibMul = Math.min(1, ibMul + HEART_PIERCE_REDUCTION / 100.0);
         double hardy = self.getSkill(Skill.HARDY_PHYSIQUE);
