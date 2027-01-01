@@ -31,7 +31,7 @@ public record UnitTemplate(
 
 
     public static final UnitTemplate DUMMY = new UnitTemplate(
-            "DUMMY", "dummy",MoonCycle.NONE,MoonCycle.NONE,UnitClass.NONE, new UnitStats(1, 1, 1, 1), 1, 'S', EnumSet.noneOf(Race.class), new SkillLoadOut(SkillSource.BASE), new SkillLoadOut(SkillSource.LEADER), EquipType.ANY_EQUIPMENT, EquipType.ANY_EQUIPMENT, false, new vbsdmgcal.model.skill.AssistSkillInstance()
+            "DUMMY", "dummy",MoonCycle.NONE,MoonCycle.NONE,UnitClass.NONE, new UnitStats(1, 1, 1, 1,1), 1, 'S', EnumSet.noneOf(Race.class), new SkillLoadOut(SkillSource.BASE), new SkillLoadOut(SkillSource.LEADER), EquipType.ANY_EQUIPMENT, EquipType.ANY_EQUIPMENT, false, new vbsdmgcal.model.skill.AssistSkillInstance()
     );
 
     public UnitTemplate {

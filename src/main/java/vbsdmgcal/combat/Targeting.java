@@ -9,20 +9,27 @@ import static vbsdmgcal.combat.Dice.roll;
 
 /** Which copies of the defender one swing reaches. */
 final class Targeting {
-    static final int MAX_TARGETS = 6;
+    static final int DIVISION_TARGETS = 6;
+    static final int LEGION_TARGETS = 3 * DIVISION_TARGETS;
 
     static List<Combatant> createTargetPool(Combatant defender) {
-        List<Combatant> pool = new ArrayList<>(MAX_TARGETS);
+        List<Combatant> pool = new ArrayList<>(LEGION_TARGETS);
         pool.add(defender);
-        while (pool.size() < MAX_TARGETS) {
+        while (pool.size() < LEGION_TARGETS) {
             pool.add(new Combatant(defender));
         }
         return pool;
     }
 
-    static List<Combatant> spawnTargets(Combatant attacker, List<Combatant> pool,
+    /**
+     * The groups of targets that swings rotate through; the first of each group is its primary.
+     * Legion Attack gives one group per division, anything else a single group.
+     */
+    static List<List<Combatant>> spawnTargets(Combatant attacker, List<Combatant> pool,
                                                 RandomGenerator rng) {
-        if (attacker.hasSkill(Skill.FOCUSED_ATTACK)) return pool.subList(0, 1);
+        boolean legion = attacker.hasSkill(Skill.LEGION_ATTACK);
+        boolean focused = attacker.hasSkill(Skill.FOCUSED_ATTACK);
+        if (focused && !legion) return List.of(pool.subList(0, 1));
 
         Combatant defender = pool.getFirst();
         boolean bypass = roll(rng, attacker.getSkill(Skill.NULL_DEVOUR));
@@ -39,13 +46,18 @@ final class Targeting {
         }
         if (attacker.hasSkill(Skill.ALL_ATTACK)
                 && getsThrough(defender, bypass, Skill.ALL_NULL, Skill.SURROUND_NULL)) {
-            count = MAX_TARGETS;
+            count = DIVISION_TARGETS;
         }
-        if (attacker.hasSkill(Skill.LEGION_ATTACK)
-                && getsThrough(defender, bypass, Skill.SURROUND_NULL)) {
-            count = MAX_TARGETS;
+        if (legion) {
+            // Focused Attack or Surround Null leaves only each division's primary, but still rotates.
+            int reach = !focused && getsThrough(defender, bypass, Skill.SURROUND_NULL) ? DIVISION_TARGETS : 1;
+            List<List<Combatant>> divisions = new ArrayList<>();
+            for (int start = 0; start < LEGION_TARGETS; start += DIVISION_TARGETS) {
+                divisions.add(pool.subList(start, start + reach));
+            }
+            return divisions;
         }
-        return pool.subList(0, count);
+        return List.of(pool.subList(0, count));
     }
 
     static boolean getsThrough(Combatant defender, boolean bypass, Skill... nulls) {

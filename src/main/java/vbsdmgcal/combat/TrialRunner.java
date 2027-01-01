@@ -46,22 +46,24 @@ final class TrialRunner {
 
     Trial run() {
         attackerStart.restore(attacker);
-        List<Combatant> enemies = Targeting.spawnTargets(attacker, pool, rng);
+        List<List<Combatant>> groups = Targeting.spawnTargets(attacker, pool, rng);
+        List<Combatant> enemies = groups.stream().flatMap(List::stream).toList();
         enemies.forEach(defenderStart::restore);
         Tally tally = new Tally();
         for (int i = 0; i < turns && !tally.dead; i++) {
-            attackPhase(enemies, tally);
+            attackPhase(groups, tally);
             if (!tally.dead) endRound(enemies, tally);
         }
         return new Trial(tally.dealt, tally.taken, tally.crit, tally.avoid, tally.swings, tally.kills, tally.dead);
     }
 
-    private void attackPhase(List<Combatant> enemies, Tally tally) {
+    private void attackPhase(List<List<Combatant>> groups, Tally tally) {
         int left = totalHitsPercent; // 100 per guaranteed swing; a remainder is the chance of one more
+        int swingsThisTurn = 0; // restarts the division cycle every turn
         while (left > 0 && !tally.dead) {
             if (!roll(rng, left)) break;
             left -= 100;
-            if (canAct(attacker, rng)) swing(enemies, tally);
+            if (canAct(attacker, rng)) swing(groups.get(swingsThisTurn++ % groups.size()), tally);
         }
     }
 
