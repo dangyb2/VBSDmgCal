@@ -100,12 +100,14 @@ public abstract class Unit {
     public void setModifiers(UnitStatsModifier modifiers) {
         this.modifiers = modifiers;
     }
+    /** Order: Valor and Cost, Title, EXP then Magnitude, Equipment. The result is still deferred. */
     private MutableUnitStats statsBeforeModifiers(int allyEquipmentBoost) {
         MutableUnitStats total = createTotal();
         total.setHp((int)(total.getHp() *(1+(getLevel()-1)*0.25)));
         double equipmentModifier = totalLoadOut().getEffectiveNormalSkill(Skill.EQUIPMENT_BOOST)
                 + allyEquipmentBoost; // stacks additively across the division
         equipmentModifier = 1+equipmentModifier/100.0;
+        total.defer();
         for (Equipment eq : getEquips()) {
             total.add(new NonUnitStats(
                     (int) (eq.stats().atk()*equipmentModifier),
@@ -114,27 +116,28 @@ public abstract class Unit {
                     (int) (eq.stats().wis()*equipmentModifier)
             ));
         }
-        Title title = getTitle();
-        total.add(title.getStats());
         return total;
     }
 
     private @NotNull MutableUnitStats createTotal() {
         MutableUnitStats total = new MutableUnitStats(baseStats);
-        total.setAtk(applyExpBonus(total.getAtk(), exp));
-        total.setDef(applyExpBonus(total.getDef(), exp));
-        total.setSpd(applyExpBonus(total.getSpd(), exp));
-        total.setWis(applyExpBonus(total.getWis(), exp));
-        total.setAtk((int) (total.getAtk() * magnitude / 100.0));
-        total.setDef((int) (total.getDef() * magnitude / 100.0));
-        total.setSpd((int) (total.getSpd() * magnitude / 100.0));
-        total.setWis((int) (total.getWis() * magnitude / 100.0));
+        total.defer();
         int valorBonus = (int) (((this.valor - 25.0) / 2.0) / Math.sqrt(this.cost));
         total.setAtk(total.getAtk() + valorBonus);
         total.setDef(total.getDef() + valorBonus);
+        total.add(getTitle().getStats());
+        total.settle();
+        total.setAtk(applyExpAndMagnitude(total.getAtk()));
+        total.setDef(applyExpAndMagnitude(total.getDef()));
+        total.setSpd(applyExpAndMagnitude(total.getSpd()));
+        total.setWis(applyExpAndMagnitude(total.getWis()));
         return total;
     }
 
+    private int applyExpAndMagnitude(int total) {
+        double sqrtExp = Math.sqrt(exp);
+        return (int) ((total + total * sqrtExp / 1000.0 + sqrtExp / 50.0) * magnitude / 100.0);
+    }
     public int getLevel(){
         return (int)Math.sqrt(Math.floor(exp /100.0))+1;
     }
@@ -145,6 +148,7 @@ public abstract class Unit {
     public UnitStats totalStats(int allyEquipmentBoost) {
         MutableUnitStats total = statsBeforeModifiers(allyEquipmentBoost);
         total.add(modifiers);
+        total.settle();
         return total.toUnitStats();
     }
     public static int expForLevel(int level) {
@@ -335,12 +339,7 @@ public abstract class Unit {
     public abstract @NotNull Title getTitle();
     public abstract boolean hasTitle();
 
-    private static int applyExpBonus(int base, int exp) {
-        double sqrtExp = Math.sqrt(exp);
-        double expMultiplier = sqrtExp / 1000.0;
-        int expFlat = (int) (sqrtExp / 50.0);
-        return (int) ((base + expFlat) + (base * expMultiplier));
-    }
+
     public SkillLoadOut totalLoadOut() {
         List<SkillLoadOut> src = new ArrayList<>();
         src.add(baseSkills);

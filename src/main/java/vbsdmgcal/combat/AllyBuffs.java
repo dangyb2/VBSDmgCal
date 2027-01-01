@@ -28,11 +28,11 @@ public final class AllyBuffs {
         self.setAllies(own.subList(1, own.size()));
         self.setOtherDivisions(divisions.subList(1, divisions.size()));
 
+        self.getCombatStats().defer();
         StatBuilder.addFlatAllyBuffs(self);
         StatBuilder.addDragonBuffs(self);
-        StatBuilder.applyBerserk(self);
-        StatBuilder.addCommandBuffs(self);
-        StatBuilder.applyResonancePercent(self);
+        self.getCombatStats().settle();
+        StatBuilder.applyPercentBuffs(self, false);
         if (self.hasSkill(Skill.BERSERK))
             self.getCombatStats().setWis(1);
         return self.getCombatStats().toUnitStats();

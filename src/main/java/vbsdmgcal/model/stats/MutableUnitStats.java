@@ -7,6 +7,25 @@ import java.util.Objects;
 //Stats clamping per step is not bug
 public class MutableUnitStats {
     private int hp, atk, def, spd, wis;
+    private boolean deferred;
+
+    /** Stops clamping ATK, DEF, SPD and WIS until {@link #settle()}, so flat changes can be summed. */
+    public void defer() {
+        deferred = true;
+    }
+
+    /** Clamps the summed ATK, DEF, SPD and WIS once and turns clamping back on. */
+    public void settle() {
+        deferred = false;
+        setAtk(atk);
+        setDef(def);
+        setSpd(spd);
+        setWis(wis);
+    }
+
+    private int limit(int value) {
+        return deferred ? value : Math.clamp(value, UnitStats.MIN_STATS, UnitStats.MAX_STATS);
+    }
 
     public MutableUnitStats(@NotNull UnitStats unitStats) {
         Objects.requireNonNull(unitStats);
@@ -62,7 +81,7 @@ public class MutableUnitStats {
     }
 
     public void setWis(int wis) {
-        this.wis = Math.clamp(wis, UnitStats.MIN_STATS, UnitStats.MAX_STATS);
+        this.wis = limit(wis);
     }
 
     public void addWis(int amount) {
@@ -82,7 +101,7 @@ public class MutableUnitStats {
     }
 
     public void setAtk(int atk) {
-        this.atk = Math.clamp(atk, UnitStats.MIN_STATS, UnitStats.MAX_STATS);
+        this.atk = limit(atk);
     }
 
     public int getDef() {
@@ -90,7 +109,7 @@ public class MutableUnitStats {
     }
 
     public void setDef(int def) {
-        this.def = Math.clamp(def, UnitStats.MIN_STATS, UnitStats.MAX_STATS);
+        this.def = limit(def);
     }
 
     public int getSpd() {
@@ -98,7 +117,7 @@ public class MutableUnitStats {
     }
 
     public void setSpd(int spd) {
-        this.spd = Math.clamp(spd, UnitStats.MIN_STATS, UnitStats.MAX_STATS);
+        this.spd = limit(spd);
     }
 
     public void set(@NotNull UnitStats stats) {

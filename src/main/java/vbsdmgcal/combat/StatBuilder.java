@@ -7,6 +7,7 @@ import java.util.Map;
 import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.TraitSkillType;
+import vbsdmgcal.model.stats.MutableUnitStats;
 import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.trait.Race;
 import vbsdmgcal.model.trait.Trait;
@@ -136,20 +137,6 @@ final class StatBuilder {
         self.getCombatStats().add(bonus, bonus, bonus);
     }
 
-    /** Command: the percentage buffs, applied on top of whatever the unit has so far. */
-    static void addCommandBuffs(Combatant self) {
-        int command = fromAllies(self, TraitSkillType.COMMAND)
-                + received(self, Skill.DIVISION_COMMAND) + received(self, Skill.LEGION_COMMAND)
-                + total(self.getAllies(), Skill.HEROIC_AURA);
-        self.getCombatStats().add(
-                (int) (self.getCombatStats().getAtk() * (received(self, Skill.ATTACK_COMMAND) + command) / 100.0),
-                (int) (self.getCombatStats().getDef() * (received(self, Skill.DEFENSE_COMMAND) + command) / 100.0),
-                (int) (self.getCombatStats().getSpd() * (received(self, Skill.SPEED_COMMAND) + command) / 100.0));
-        double wisCommand = command / 4.0
-                + received(self, Skill.WISDOM_COMMAND);
-        self.getCombatStats().addWis((int) (self.getCombatStats().getWis() * wisCommand / 100.0));
-    }
-
     /** Dragon Song and the flat part of Dragon Resonance. */
     static void addDragonBuffs(Combatant self) {
         int bonus = received(self, Skill.DRAGON_SONG);
@@ -160,32 +147,43 @@ final class StatBuilder {
         self.getCombatStats().addWis(bonus / 4);
     }
 
-    /** The ATK, DEF and SPD part of Berserk. Its WIS penalty is set by the caller, after all other changes. */
-    static void applyBerserk(Combatant self) {
-        double multiplier = self.getSkill(Skill.BERSERK) / 100.0;
-        self.getCombatStats().add(
-                (int) (self.getCombatStats().getAtk() * multiplier),
-                (int) (self.getCombatStats().getDef() * multiplier),
-                (int) (self.getCombatStats().getSpd() * multiplier));
-    }
-
-    /** The percentage part of Dragon Resonance. */
-    static void applyResonancePercent(Combatant self) {
-        double multiplier = received(self, Skill.DRAGON_RESONANCE) / 100.0;
-        self.getCombatStats().addWis((int) (self.getCombatStats().getWis() * multiplier / 4));
-        self.getCombatStats().add(
-                (int) (self.getCombatStats().getAtk() * multiplier),
-                (int) (self.getCombatStats().getDef() * multiplier),
-                (int) (self.getCombatStats().getSpd() * multiplier));
+    /**
+     * Berserk, Command and Dragon Resonance percentages, added together and applied once.
+     * Berserk's WIS penalty is set by the caller, after all other changes.
+     *
+     * @param dispelled when true, only Berserk applies
+     */
+    static void applyPercentBuffs(Combatant self, boolean dispelled) {
+        int berserk = self.getSkill(Skill.BERSERK);
+        int command = 0, atk = 0, def = 0, spd = 0, wisCommand = 0, resonance = 0;
+        if (!dispelled) {
+            command = fromAllies(self, TraitSkillType.COMMAND)
+                    + received(self, Skill.DIVISION_COMMAND) + received(self, Skill.LEGION_COMMAND)
+                    + total(self.getAllies(), Skill.HEROIC_AURA);
+            atk = received(self, Skill.ATTACK_COMMAND);
+            def = received(self, Skill.DEFENSE_COMMAND);
+            spd = received(self, Skill.SPEED_COMMAND);
+            wisCommand = received(self, Skill.WISDOM_COMMAND);
+            resonance = received(self, Skill.DRAGON_RESONANCE);
+        }
+        int shared = berserk + command + resonance;
+        MutableUnitStats stats = self.getCombatStats();
+        stats.add(
+                (int) (stats.getAtk() * (shared + atk) / 100.0),
+                (int) (stats.getDef() * (shared + def) / 100.0),
+                (int) (stats.getSpd() * (shared + spd) / 100.0));
+        double wisPercent = command / 4.0 + wisCommand + resonance / 4.0;
+        stats.addWis((int) (stats.getWis() * wisPercent / 100.0));
     }
 
     /**
      * @param dispelled when true, builds the stats the unit has once Dispel Attack has stripped everything
-     *                  it gained from its own skills and from its division. Penalties from the opponent, moon cycle and the
+     *                  it gained from its division. Berserk, Sun Worship and Nocturnal stay. Penalties from the opponent, moon cycle and the
      *                  night penalty still apply.
      */
     static void buildStats(Combatant self, Combatant opponent, TimeOfDay timeOfDay, MoonCycle moonCycle,
                            boolean dispelled) {
+        self.getCombatStats().defer();
         if (!dispelled) {
             addFlatAllyBuffs(self);
             addDragonBuffs(self);
@@ -196,11 +194,8 @@ final class StatBuilder {
             int bonus = (int) (total(opponent.legion(), Skill.CURSED_ONES) / -2.0);
             self.getCombatStats().add(bonus, bonus, bonus);
         }
-        applyBerserk(self);
-        if (!dispelled) {
-            addCommandBuffs(self);
-            applyResonancePercent(self);
-        }
+        self.getCombatStats().settle();
+        applyPercentBuffs(self, dispelled);
 
         double modifier = 1 + self.getMoonCycleModifier(moonCycle);
         self.getCombatStats().set(
@@ -210,8 +205,8 @@ final class StatBuilder {
         if (self.hasSkill(Skill.BERSERK))
             self.getCombatStats().setWis(1);
         if (timeOfDay == TimeOfDay.NONE) return;
-        double sunWorship = dispelled ? 0 : self.getSkill(Skill.SUN_WORSHIP) / 100.0;
-        double nocturnal = dispelled ? 0 : self.getSkill(Skill.NOCTURNAL) / 100.0;
+        double sunWorship = self.getSkill(Skill.SUN_WORSHIP) / 100.0;
+        double nocturnal = self.getSkill(Skill.NOCTURNAL) / 100.0;
         double nightDebuff = 1;
         if (timeOfDay == TimeOfDay.DAY) {
             if (self.hasSkill(Skill.SUN_ADAPTED)) {
