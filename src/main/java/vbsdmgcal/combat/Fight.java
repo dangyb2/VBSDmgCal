@@ -88,7 +88,7 @@ public class Fight {
         defender.setAllies(defenderAllies);
         attacker.setOtherDivisions(attackerLegion);
         defender.setOtherDivisions(defenderLegion);
-        if (attacker.hasSkill(Skill.DEFENSE_ONLY) && !isRanged(attacker, defender) && !isTaunted(attacker, defender))
+        if (attacker.hasSkill(Skill.DEFENSE_ONLY) && !isRanged(attacker, defender, timeOfDay) && !isTaunted(attacker, defender))
             return new SimResult(trials, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100);
 
         // Pristine copies, used only to precompute the stats each side has after being dispelled.

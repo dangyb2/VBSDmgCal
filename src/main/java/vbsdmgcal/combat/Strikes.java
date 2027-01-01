@@ -1,15 +1,20 @@
 package vbsdmgcal.combat;
 
-import java.util.Map;
-import java.util.Set;
-import java.util.random.RandomGenerator;
+import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.SkillLoadOut;
 import vbsdmgcal.model.trait.Race;
 import vbsdmgcal.model.trait.Trait;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.random.RandomGenerator;
+
 import static vbsdmgcal.combat.Dice.roll;
 
-/** Chances, multipliers and resolution of a single strike. */
+/**
+ * Chances, multipliers and resolution of a single strike.
+ */
 final class Strikes {
     private static final double COUNTER_ATTACK_REDUCTION_MODIFIER = 3;
     private static final double BASE_CRIT_DMG = 1.5;
@@ -26,7 +31,7 @@ final class Strikes {
     private static final double FOCUSED_ATK_MAX = 2.5;
     static final int MISS = -1;
 
-    static Strike buildAttackProfile(Combatant attacker, Combatant defender) {
+    static Strike buildAttackProfile(Combatant attacker, Combatant defender, TimeOfDay timeOfDay) {
         double modHS = (100.0 - attacker.getSkill(Skill.HELMET_SPLIT)) / 100.0; // HS and DS only work on attacker
         double modDSl = Math.min(100, 100.0 - attacker.getSkill(Skill.DIMENSIONAL_SLASH)
                 + defender.getSkill(Skill.DIMENSIONAL_BARRIER)) / 100.0;
@@ -35,10 +40,10 @@ final class Strikes {
                 * calculateSlayMultiplier(attacker, defender)
                 * (1 + attacker.getUnitClass().getBonus(defender.getUnitClass()));
 
-        return toStrike(attacker, defender, modHS * modDSl, nonCritMul);
+        return toStrike(attacker, defender, modHS * modDSl, nonCritMul, timeOfDay);
     }
 
-    static Strike buildCounterProfile(Combatant defender, Combatant attacker) {
+    static Strike buildCounterProfile(Combatant defender, Combatant attacker, TimeOfDay timeOfDay) {
 
         double nonCritMul = calculateDamageMultiplier(defender)
                 * calculateDefenderMitigation(attacker, defender)
@@ -46,10 +51,10 @@ final class Strikes {
                 * (1 + defender.getUnitClass().getBonus(attacker.getUnitClass()))
                 / COUNTER_ATTACK_REDUCTION_MODIFIER;
 
-        return toStrike(defender, attacker, 1, nonCritMul);
+        return toStrike(defender, attacker, 1, nonCritMul, timeOfDay);
     }
 
-    static Strike toStrike(Combatant striker, Combatant target, double nonCritDefModifier, double nonCritMul) {
+    static Strike toStrike(Combatant striker, Combatant target, double nonCritDefModifier, double nonCritMul, TimeOfDay timeOfDay) {
         int critChanceModifier = calculateCritChanceModifier(striker, target);
         int lethal = striker.getSkill(Skill.LETHAL_CRITICAL);
         double critDefModifier = lethal > 0 ? nonCritDefModifier * LETHAL_CRIT_DEF_MODIFIER : nonCritDefModifier;
@@ -57,7 +62,7 @@ final class Strikes {
         double critMul = BASE_CRIT_DMG * (1.0 + effectiveLethal / 100.0);
 
         return new Strike(target.getSkill(Skill.TINY_PHYSIQUE),
-                calculateEvadeChance(striker, target),
+                calculateEvadeChance(striker, target,timeOfDay),
                 calculateParryChance(striker, target),
                 calculateBlockChance(striker, target),
                 critChanceModifier, nonCritDefModifier, critDefModifier,
@@ -85,10 +90,10 @@ final class Strikes {
     }
 
     static int hit(Combatant striker, Combatant target, Strike strike,
-                           int critChance, boolean targetCanAct, RandomGenerator rng, HitFlags flags) {
+                   int critChance, boolean targetCanAct, TimeOfDay timeOfDay, RandomGenerator rng, HitFlags flags) {
         flags.reset();
 
-        if (!striker.isAttacker() && isRanged(target, striker)) {
+        if (!striker.isAttacker() && isRanged(target, striker, timeOfDay)) {
             flags.noStrike = true;
             return MISS;
         }
@@ -108,11 +113,14 @@ final class Strikes {
                 * strike.nonCritMul() * blockModifier);
     }
 
-    static boolean isRanged(Combatant self, Combatant opponent) {
+    static boolean isRanged(Combatant self, Combatant opponent, TimeOfDay timeOfDay) {
         if (self.hasSkill(Skill.DIMENSIONAL_SLASH))
             return true;
-        if (self.hasSkill(Skill.RANGED_ATTACK))
-            return opponent.shared(Skill.RANGED_NULL) == 0;
+        if (self.hasSkill(Skill.RANGED_ATTACK)) {
+            if (opponent.shared(Skill.RANGED_NULL) == 0)
+                return true;
+            return !self.isDebuffedByTime(timeOfDay);
+        }
         return false;
     }
 
@@ -160,8 +168,8 @@ final class Strikes {
         return Math.clamp(parryChance, 0, 100);
     }
 
-    static int calculateEvadeChance(Combatant attacker, Combatant defender) {
-        if (!isRanged(attacker, defender))
+    static int calculateEvadeChance(Combatant attacker, Combatant defender, TimeOfDay timeOfDay) {
+        if (!isRanged(attacker, defender, timeOfDay))
             return 0;
         int evadeChance = defender.getSkill(Skill.EVADE)
                 + defender.getSkill(Skill.DEFENSE_MASTER)

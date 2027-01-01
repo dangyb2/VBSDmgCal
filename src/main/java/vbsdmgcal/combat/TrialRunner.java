@@ -33,8 +33,8 @@ final class TrialRunner {
         this.pool = Targeting.createTargetPool(defender);
         this.attackerStart = attackerStart;
         this.defenderStart = defenderStart;
-        this.attack = buildAttackProfile(attacker, defender);
-        this.counter = buildCounterProfile(defender, attacker);
+        this.attack = buildAttackProfile(attacker, defender, timeOfDay);
+        this.counter = buildCounterProfile(defender, attacker, timeOfDay);
         this.totalHitsPercent = 100 + attacker.getSkill(Skill.ADDED_ATTACK)
                 + 100 * Math.max(0, attacker.getSkill(Skill.LEGION_ATTACK) - 1);
         this.attackerDragonScale = dragonScaleFactor(attacker, defender);
@@ -94,12 +94,12 @@ final class TrialRunner {
     private void strikeTarget(Combatant target, boolean primary, int attackerCrit, int defenderCrit, Tally tally) {
         HitFlags attackFlags = new HitFlags(), counterFlags = new HitFlags();
         boolean targetCanAct = canAct(target, rng);
-        int rawDealt = Math.max(0, hit(attacker, target, attack, attackerCrit, targetCanAct, rng, attackFlags));
+        int rawDealt = Math.max(0, hit(attacker, target, attack, attackerCrit, targetCanAct, timeOfDay, rng, attackFlags));
         if (!primary) rawDealt /= 2;
 
         int counterHit = MISS;
         if (primary) {
-            if (targetCanAct) counterHit = hit(target, attacker, counter, defenderCrit, true, rng, counterFlags);
+            if (targetCanAct) counterHit = hit(target, attacker, counter, defenderCrit, true, timeOfDay, rng,counterFlags);
             else counterFlags.noStrike = true;
         }
         int rawTaken = Math.max(0, counterHit);
@@ -129,7 +129,7 @@ final class TrialRunner {
         boolean killed = target.getCombatStats().getHp() <= 0;
         int blastOnAttacker = 0;
         if (killed) {
-            blastOnAttacker = selfDestructDamage(target, attacker, targetHpBefore);
+            blastOnAttacker = selfDestructDamage(target, attacker, targetHpBefore, timeOfDay);
             recordKill(target, tally);
         } else if (attackerAilmentsReach && !attackFlags.stopsAilments()) {
             inflictAilments(attacker, target, dealt, rng);
@@ -146,9 +146,9 @@ final class TrialRunner {
         attacker.getCombatStats().setHp(attacker.getCombatStats().getHp() - blastOnAttacker);
         tally.taken += blastOnAttacker;
         if (countered) {
-            int blast = selfDestructDamage(attacker, target, attackerHpBefore);
-            tally.dealt += blast;
             if (!killed) {
+                int blast = selfDestructDamage(attacker, target, attackerHpBefore, timeOfDay);
+                tally.dealt += blast;
                 target.getCombatStats().setHp(target.getCombatStats().getHp() - blast);
                 if (target.getCombatStats().getHp() <= 0) recordKill(target, tally);
             }

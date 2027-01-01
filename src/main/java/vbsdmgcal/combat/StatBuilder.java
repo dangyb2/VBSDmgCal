@@ -3,6 +3,7 @@ package vbsdmgcal.combat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
 import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.TraitSkillType;
@@ -106,75 +107,99 @@ final class StatBuilder {
         return out;
     }
 
+    /** Formation, Dominate and Boost: the flat buffs a division and legion hand out. */
+    static void addFlatAllyBuffs(Combatant self) {
+        self.getCombatStats().add(
+                received(self, Skill.ATTACK_FORMATION),
+                received(self, Skill.DEFENSE_FORMATION),
+                received(self, Skill.SPEED_FORMATION));
+        self.getCombatStats().add(
+                received(self, Skill.ATTACK_DOMINATE),
+                received(self, Skill.DEFENSE_DOMINATE),
+                received(self, Skill.SPEED_DOMINATE));
+        int wisDominate = applyTraitDominateBuffs(self)
+                + received(self, Skill.DIVISION_DOMINATE) + received(self, Skill.LEGION_DOMINATE)
+                + total(self.getAllies(), Skill.HEROIC_AURA);
+        int wisBoost = fromAllies(self, TraitSkillType.BOOST)
+                + received(self, Skill.DIVISION_BOOST) + received(self, Skill.LEGION_BOOST);
+        self.getCombatStats().addWis(wisDominate / 4 + wisBoost / 4
+                + received(self, Skill.WISDOM_FORMATION) + received(self, Skill.WISDOM_DOMINATE));
+        int bonus = received(self, Skill.DIVISION_DOMINATE) + received(self, Skill.LEGION_DOMINATE)
+                + total(self.getAllies(), Skill.HEROIC_AURA);
+        self.getCombatStats().add(bonus, bonus, bonus);
+        bonus = fromAllies(self, TraitSkillType.BOOST)
+                + received(self, Skill.DIVISION_BOOST) + received(self, Skill.LEGION_BOOST)
+                + total(self.getAllies(), Skill.PURE_BLOOD);
+        // Cursed Ones boosts the Undead of its own side.
+        if (self.hasTrait(Race.UNDEAD) || self.hasSkill(Skill.PURE_BLOOD))
+            bonus += total(self.legionAllies(), Skill.CURSED_ONES);
+        self.getCombatStats().add(bonus, bonus, bonus);
+    }
+
+    /** Command: the percentage buffs, applied on top of whatever the unit has so far. */
+    static void addCommandBuffs(Combatant self) {
+        int command = fromAllies(self, TraitSkillType.COMMAND)
+                + received(self, Skill.DIVISION_COMMAND) + received(self, Skill.LEGION_COMMAND)
+                + total(self.getAllies(), Skill.HEROIC_AURA);
+        self.getCombatStats().add(
+                (int) (self.getCombatStats().getAtk() * (received(self, Skill.ATTACK_COMMAND) + command) / 100.0),
+                (int) (self.getCombatStats().getDef() * (received(self, Skill.DEFENSE_COMMAND) + command) / 100.0),
+                (int) (self.getCombatStats().getSpd() * (received(self, Skill.SPEED_COMMAND) + command) / 100.0));
+        double wisCommand = command / 4.0
+                + received(self, Skill.WISDOM_COMMAND);
+        self.getCombatStats().addWis((int) (self.getCombatStats().getWis() * wisCommand / 100.0));
+    }
+
+    /** Dragon Song and the flat part of Dragon Resonance. */
+    static void addDragonBuffs(Combatant self) {
+        int bonus = received(self, Skill.DRAGON_SONG);
+        self.getCombatStats().add(bonus, bonus, bonus);
+        self.getCombatStats().addWis(bonus / 4);
+        bonus = received(self, Skill.DRAGON_RESONANCE);
+        self.getCombatStats().add(bonus, bonus, bonus);
+        self.getCombatStats().addWis(bonus / 4);
+    }
+
+    /** The ATK, DEF and SPD part of Berserk. Its WIS penalty is set by the caller, after all other changes. */
+    static void applyBerserk(Combatant self) {
+        double multiplier = self.getSkill(Skill.BERSERK) / 100.0;
+        self.getCombatStats().add(
+                (int) (self.getCombatStats().getAtk() * multiplier),
+                (int) (self.getCombatStats().getDef() * multiplier),
+                (int) (self.getCombatStats().getSpd() * multiplier));
+    }
+
+    /** The percentage part of Dragon Resonance. */
+    static void applyResonancePercent(Combatant self) {
+        double multiplier = received(self, Skill.DRAGON_RESONANCE) / 100.0;
+        self.getCombatStats().addWis((int) (self.getCombatStats().getWis() * multiplier / 4));
+        self.getCombatStats().add(
+                (int) (self.getCombatStats().getAtk() * multiplier),
+                (int) (self.getCombatStats().getDef() * multiplier),
+                (int) (self.getCombatStats().getSpd() * multiplier));
+    }
+
     /**
      * @param dispelled when true, builds the stats the unit has once Dispel Attack has stripped everything
      *                  it gained from its own skills and from its division. Penalties from the opponent, moon cycle and the
      *                  night penalty still apply.
      */
     static void buildStats(Combatant self, Combatant opponent, TimeOfDay timeOfDay, MoonCycle moonCycle,
-                                   boolean dispelled) {
-        int bonus;
+                           boolean dispelled) {
         if (!dispelled) {
-            self.getCombatStats().add(
-                    received(self, Skill.ATTACK_FORMATION),
-                    received(self, Skill.DEFENSE_FORMATION),
-                    received(self, Skill.SPEED_FORMATION));
-            self.getCombatStats().add(
-                    received(self, Skill.ATTACK_DOMINATE),
-                    received(self, Skill.DEFENSE_DOMINATE),
-                    received(self, Skill.SPEED_DOMINATE));
-            int wisDominate = applyTraitDominateBuffs(self)
-                    + received(self, Skill.DIVISION_DOMINATE) + received(self, Skill.LEGION_DOMINATE)
-                    + total(self.getAllies(), Skill.HEROIC_AURA);
-            int wisBoost = fromAllies(self, TraitSkillType.BOOST)
-                    + received(self, Skill.DIVISION_BOOST) + received(self, Skill.LEGION_BOOST);
-            self.getCombatStats().addWis(wisDominate / 4 + wisBoost / 4
-                    + received(self, Skill.WISDOM_FORMATION) + received(self, Skill.WISDOM_DOMINATE));
-            bonus = received(self, Skill.DIVISION_DOMINATE) + received(self, Skill.LEGION_DOMINATE)
-                    + total(self.getAllies(), Skill.HEROIC_AURA);
-            self.getCombatStats().add(bonus, bonus, bonus);
-            bonus = fromAllies(self, TraitSkillType.BOOST)
-                    + received(self, Skill.DIVISION_BOOST) + received(self, Skill.LEGION_BOOST)
-                    + total(self.getAllies(), Skill.PURE_BLOOD);
-            // Cursed Ones boosts the Undead of its own side.
-            if (self.hasTrait(Race.UNDEAD) || self.hasSkill(Skill.PURE_BLOOD))
-                bonus += total(self.legionAllies(), Skill.CURSED_ONES);
-            self.getCombatStats().add(bonus, bonus, bonus);
-            bonus = received(self, Skill.DRAGON_SONG);
-            self.getCombatStats().add(bonus, bonus, bonus);
-            self.getCombatStats().addWis(bonus / 4);
-            bonus = received(self, Skill.DRAGON_RESONANCE);
-            self.getCombatStats().add(bonus, bonus, bonus);
-            self.getCombatStats().addWis(bonus / 4);
+            addFlatAllyBuffs(self);
+            addDragonBuffs(self);
         }
         applyStatDebuff(opponent, self);
         if (!self.hasTrait(Race.UNDEAD) && !self.hasTrait(Race.MECHANICAL)
                 && total(self.division(), Skill.PURE_BLOOD) == 0 && !self.hasSkill(Skill.BRAVEHEART) && !self.hasSkill(Skill.MENTAL_BLOCK)) {
-            bonus = (int) (total(opponent.legion(), Skill.CURSED_ONES) / -2.0);
+            int bonus = (int) (total(opponent.legion(), Skill.CURSED_ONES) / -2.0);
             self.getCombatStats().add(bonus, bonus, bonus);
         }
-        double multiplier = self.getSkill(Skill.BERSERK) / 100.0;
-        self.getCombatStats().add(
-                (int) (self.getCombatStats().getAtk() * multiplier),
-                (int) (self.getCombatStats().getDef() * multiplier),
-                (int) (self.getCombatStats().getSpd() * multiplier));
+        applyBerserk(self);
         if (!dispelled) {
-            int command = fromAllies(self, TraitSkillType.COMMAND)
-                    + received(self, Skill.DIVISION_COMMAND) + received(self, Skill.LEGION_COMMAND)
-                    + total(self.getAllies(), Skill.HEROIC_AURA);
-            self.getCombatStats().add(
-                    (int) (self.getCombatStats().getAtk() * (received(self, Skill.ATTACK_COMMAND) + command) / 100.0),
-                    (int) (self.getCombatStats().getDef() * (received(self, Skill.DEFENSE_COMMAND) + command) / 100.0),
-                    (int) (self.getCombatStats().getSpd() * (received(self, Skill.SPEED_COMMAND) + command) / 100.0));
-            double wisCommand = command / 4.0
-                    + received(self, Skill.WISDOM_COMMAND);
-            self.getCombatStats().addWis((int) (self.getCombatStats().getWis() * wisCommand / 100.0));
-            multiplier = received(self, Skill.DRAGON_RESONANCE) / 100.0;
-            self.getCombatStats().addWis((int) (self.getCombatStats().getWis() * multiplier / 4));
-            self.getCombatStats().add(
-                    (int) (self.getCombatStats().getAtk() * multiplier),
-                    (int) (self.getCombatStats().getDef() * multiplier),
-                    (int) (self.getCombatStats().getSpd() * multiplier));
+            addCommandBuffs(self);
+            applyResonancePercent(self);
         }
 
         double modifier = 1 + self.getMoonCycleModifier(moonCycle);

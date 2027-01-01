@@ -109,11 +109,11 @@ final class Recovery {
      *
      * @param hpBefore the dying unit's HP just before the fatal hit
      */
-    static int selfDestructDamage(Combatant dying, Combatant killer, int hpBefore) {
+    static int selfDestructDamage(Combatant dying, Combatant killer, int hpBefore, TimeOfDay timeOfDay) {
         int level = dying.getSkill(Skill.SELF_DESTRUCT);
         if (level <= 0) return 0;
         double damage = hpBefore * level / 100.0;
-        if (Strikes.isRanged(killer, dying) || killer.hasTrait(Race.FIRE) || killer.hasTrait(Race.SUPREME)) {
+        if (Strikes.isRanged(killer, dying,timeOfDay) || killer.hasTrait(Race.FIRE) || killer.hasTrait(Race.SUPREME)) {
             damage /= 2;
         }
         int own = killer.getSkill(Skill.SELF_DESTRUCT_WARD) + killer.getSkill(Skill.HARDY_PHYSIQUE);

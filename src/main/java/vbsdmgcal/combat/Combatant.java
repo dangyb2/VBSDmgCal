@@ -1,6 +1,7 @@
 package vbsdmgcal.combat;
 
 import org.jetbrains.annotations.NotNull;
+import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.trait.Race;
 import vbsdmgcal.model.trait.Trait;
@@ -233,4 +234,16 @@ public class Combatant {
     public boolean isAttacker() {
         return isAttacker;
     }
+    public boolean isDebuffedByTime(TimeOfDay timeOfDay) {
+        if (timeOfDay == TimeOfDay.NONE) return false;
+        if (timeOfDay == TimeOfDay.DAY) {
+            if (this.hasSkill(Skill.SUN_ADAPTED))
+                return false;
+            return this.hasTrait(Race.NIGHT);
+        }
+        if (this.hasSkill(Skill.NIGHT_ADAPTED))
+            return false;
+        return !this.hasTrait(Race.NIGHT);
+    }
+
 }

@@ -26,6 +26,7 @@ import javafx.stage.Window;
 import javafx.util.converter.IntegerStringConverter;
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.app.DmgCalApplication;
+import vbsdmgcal.combat.AllyBuffs;
 import vbsdmgcal.combat.Assists;
 import vbsdmgcal.model.skill.AssistSkillInstance;
 import vbsdmgcal.model.trait.MoonCycle;
@@ -366,7 +367,7 @@ public class DmgCalController {
         flow.getChildren().add(t);
     }
     private static @NotNull HBox getStatsBox(Unit unit) {
-        UnitStats stats = unit.totalStats();
+        UnitStats stats = AllyBuffs.stats(unit);
         return new HBox(
                 statLabel("HP " + stats.hp() + " · ", "stat-hp"),
                 statLabel("ATK " + stats.atk() + " · ", "stat-atk"),
