@@ -160,7 +160,7 @@ final class TeamSection {
         if (a.isNone()) return "no assist skill";
         if (a.getCap() <= 1) return a.getSkill().toString();
         int total = Assists.value(a, divisionWis());
-        return a.getSkill() + " " + a.getLevel() + " +" + (total - a.getLevel()) + " = " + total;
+        return a.getSkill() + " " + a.getLevel() + " (+" + (total - a.getLevel()) + ")";
     }
 
     int divisionWis() {

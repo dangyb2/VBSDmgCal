@@ -1,5 +1,6 @@
 package vbsdmgcal.combat;
 
+import vbsdmgcal.model.skill.AssistSkill;
 import vbsdmgcal.model.skill.AssistSkillInstance;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.unit.Unit;
@@ -9,7 +10,6 @@ import java.util.List;
 
 /** Hands out the assist skills of a legion before a calculation. */
 public final class Assists {
-    private static final int MAX_VALUE = 25;
 
     private Assists() {}
 
@@ -53,7 +53,7 @@ public final class Assists {
     public static int value(AssistSkillInstance assist, int divisionWis) {
         Skill skill = assist.getSkill();
         if (skill.cap <= 1) return 1; // on/off
-        return Math.min(Math.min(MAX_VALUE, skill.cap), assist.getLevel() + (int) Math.sqrt(divisionWis));
+        return Math.min(Math.min(AssistSkill.ASSIST_SKILL_CAP, skill.cap), assist.getLevel() + (int) Math.sqrt(divisionWis));
     }
 
     static List<Unit> division(Unit first, List<Unit> rest) {

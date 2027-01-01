@@ -128,7 +128,7 @@ final class SkillSection {
         }
         AssistSkillInstance assist = unit.getAssistSkill();
         int total = Assists.value(assist, divisionWis);
-        assistBonus.setText("+" + (total - assist.getLevel()) + " = " + total);
+        assistBonus.setText("(+" + (total - assist.getLevel()) + ")");
         assistBonus.setTooltip(new Tooltip("Division WIS " + divisionWis + ", maximum 25"));
     }
 

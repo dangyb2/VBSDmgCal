@@ -32,48 +32,47 @@
                         <ComboBox fx:id="moon2Combo" prefWidth="25" minWidth="25"/>
                     </HBox>
                     <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="Name" minWidth="52" prefWidth="52" styleClass="field-label"/>
+                        <Label text="Name" minWidth="52" prefWidth="52" styleClass="field-label, unit-field"/>
                         <TextField fx:id="nameField" promptText="Name"
                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                     </HBox>
                     <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="Level" minWidth="52" prefWidth="52" styleClass="field-label"/>
+                        <Label text="Level" minWidth="52" prefWidth="52" styleClass="field-label, unit-field"/>
                         <TextField fx:id="levelField" promptText="1" prefWidth="60"/>
-                        <Label text="HP" minWidth="52" prefWidth="52" styleClass="field-label"/>
+                        <Label text="HP" minWidth="52" prefWidth="52" styleClass="field-label, unit-field, stat-hp"/>
                         <TextField fx:id="hpField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
                                    maxWidth="Infinity"/>
                     </HBox>
                     <HBox fx:id="hpRow" alignment="CENTER_LEFT" spacing="8">
-                        <Label text="ATK" minWidth="36" prefWidth="36" styleClass="field-label"/>
+                        <Label text="ATK" minWidth="36" prefWidth="36" styleClass="field-label, unit-field, stat-atk"/>
                         <TextField fx:id="atkField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
                                    maxWidth="Infinity"/>
-                        <Label text="DEF" minWidth="52" prefWidth="52" styleClass="field-label"/>
+                        <Label text="DEF" minWidth="52" prefWidth="52" styleClass="field-label, unit-field, stat-def"/>
                         <TextField fx:id="defField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
                                    maxWidth="Infinity"/>
                     </HBox>
 
                     <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="SPD" minWidth="36" prefWidth="36" styleClass="field-label"/>
+                        <Label text="SPD" minWidth="36" prefWidth="36" styleClass="field-label, unit-field, stat-spd"/>
                         <TextField fx:id="spdField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
                                    maxWidth="Infinity"/>
-                        <Label text="WIS" minWidth="52" prefWidth="52" styleClass="field-label"
-                               style="-fx-text-fill: #00AEF7;"/>
+                        <Label text="WIS" minWidth="52" prefWidth="52" styleClass="field-label, unit-field, stat-wis"/>
                         <TextField fx:id="wisField" promptText="1" prefWidth="60" HBox.hgrow="ALWAYS"
                                    maxWidth="Infinity"/>
                     </HBox>
                     <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="EXP" minWidth="52" prefWidth="52" styleClass="field-label"/>
+                        <Label text="EXP" minWidth="52" prefWidth="52" styleClass="field-label, unit-field"/>
                         <TextField fx:id="expField" promptText="0" prefWidth="60" HBox.hgrow="ALWAYS"
                                    maxWidth="Infinity"/>
-                        <Label text="Loyalty" minWidth="52" prefWidth="52" styleClass="field-label"/>
+                        <Label text="Loyalty" minWidth="52" prefWidth="52" styleClass="field-label, unit-field"/>
                         <TextField fx:id="loyaltyField" promptText="0" prefWidth="60"
                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                     </HBox>
                     <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="Valor" minWidth="52" prefWidth="52" styleClass="field-label"/>
+                        <Label text="Valor" minWidth="52" prefWidth="52" styleClass="field-label, unit-field"/>
                         <TextField fx:id="valorField" promptText="25" prefWidth="60"
                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                        <Label text="Cost" minWidth="36" prefWidth="36" styleClass="field-label"/>
+                        <Label text="Cost" minWidth="36" prefWidth="36" styleClass="field-label, unit-field"/>
                         <TextField fx:id="costField" promptText="1" prefWidth="60"
                                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                     </HBox>

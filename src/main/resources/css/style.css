@@ -173,6 +173,13 @@
 .section        { -fx-padding: 12; -fx-border-color: -border; -fx-border-width: 0 0 1 0; }
 .field-label    { -fx-font-size: 12px; -fx-text-fill: -text-muted; -fx-alignment: CENTER_RIGHT; }
 .check-label    { -fx-font-size: 12px; -fx-text-fill: -text-muted; }
+/* Unit fields: same look as a normal skill name, stats in their own colour */
+.field-label.unit-field { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -source-base; }
+.field-label.unit-field.stat-hp  { -fx-text-fill: #00ff6c; }
+.field-label.unit-field.stat-atk { -fx-text-fill: #ff0000; }
+.field-label.unit-field.stat-def { -fx-text-fill: #ff8200; }
+.field-label.unit-field.stat-spd { -fx-text-fill: #00fda9; }
+.field-label.unit-field.stat-wis { -fx-text-fill: #00aef7; }
 .footer         { -fx-background-color: -bg-raised; -fx-border-color: -border; -fx-border-width: 1 0 0 0; -fx-padding: 10 12 10 12; }
 .content-pane   { -fx-background-color: -bg; -fx-padding: 12; }
 .toolbar-row    { -fx-padding: 0 0 8 0; }
