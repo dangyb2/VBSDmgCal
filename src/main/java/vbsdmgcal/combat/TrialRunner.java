@@ -108,6 +108,9 @@ final class TrialRunner {
         boolean takenNullified = rawTaken < rawDealt * attackerDragonScale;
         int dealt = dealtNullified ? 0 : rawDealt;
         int taken = takenNullified ? 0 : rawTaken;
+        // Clamp before ailments and life steal, so both see the damage actually done.
+        dealt = spare(attacker, target, dealt);
+        taken = spare(target, attacker, taken);
 
         boolean attackerAilmentsReach = primary || attacker.hasSkill(Skill.MULTI_AILMENT);
         // Attack lands first: if it stops the target, the counter never happens.
@@ -162,6 +165,12 @@ final class TrialRunner {
             inflictAilments(target, attacker, taken, rng);
             if (counterCharmSeals) attacker.getAilments().seal();
         }
+    }
+
+    /** Pacifist: a hit from this striker leaves its target with at least 1 HP. */
+    private static int spare(Combatant striker, Combatant target, int damage) {
+        if (!striker.hasSkill(Skill.PACIFIST)) return damage;
+        return Math.min(damage, Math.max(0, target.getCombatStats().getHp() - 1));
     }
 
     private void recordKill(Combatant target, Tally tally) {

@@ -128,6 +128,7 @@ public class SkillMapper {
             case "自爆結界" -> Skill.SELF_DESTRUCT_BARRIER;
             case "リカバリ" -> Skill.RECOVERY;
             case "リバイブ" -> Skill.REVIVE;
+            case "不殺の誓" -> Skill.PACIFIST;
             default -> null;
         };
     }

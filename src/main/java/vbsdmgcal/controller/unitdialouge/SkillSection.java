@@ -17,6 +17,7 @@ import org.controlsfx.control.SearchableComboBox;
 import vbsdmgcal.app.DmgCalApplication;
 import vbsdmgcal.combat.Assists;
 import vbsdmgcal.controller.TraitSkillDialogueController;
+import vbsdmgcal.model.trait.Race;
 import vbsdmgcal.model.trait.Trait;
 import vbsdmgcal.model.equipment.Equipment;
 import vbsdmgcal.model.skill.TraitSkillType;
@@ -277,7 +278,10 @@ final class SkillSection {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/RaceSkillDialogue.fxml"));
             Parent root = loader.load();
             TraitSkillDialogueController c = loader.getController();
-            c.setRaceSkill(current, limit, clear, put);
+            Collection<Race> races = title.equals("Slay")
+                    ? EnumSet.allOf(Race.class)
+                    : Race.VALID_OWNED_RACE;
+            c.setRaceSkill(races, current, limit, clear, put);
             DmgCalApplication.showDialog(root, title).showAndWait();
         } catch (Exception e) {
             DmgCalApplication.showAlert("Error", "Could not open the " + title + " dialog: " + e.getMessage());

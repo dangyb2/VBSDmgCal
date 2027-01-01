@@ -14,10 +14,7 @@ import vbsdmgcal.model.trait.Trait;
 import vbsdmgcal.ui.TraitToggle;
 import vbsdmgcal.ui.TraitSkillInput;
 
-import java.util.Comparator;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 import java.util.function.BiConsumer;
 
 import static vbsdmgcal.model.trait.MoonCycle.VALID_FOR_SKILL;
@@ -31,7 +28,7 @@ public class TraitSkillDialogueController {
     private Runnable clearAction;
     private BiConsumer<Trait, Integer> putAction;
     private final IntegerProperty limit = new SimpleIntegerProperty();
-    public void setRaceSkill(Map<Trait, Integer> readOnlyMap, int limit,
+    public void setRaceSkill(Collection<Race> races, Map<Trait, Integer> readOnlyMap, int limit,
                              Runnable clearAction, BiConsumer<Trait, Integer> putAction) {
         this.clearAction = clearAction;
         this.putAction = putAction;
@@ -43,7 +40,7 @@ public class TraitSkillDialogueController {
                 .thenComparing(in -> in.getRaceBox().getTrait(), Trait.COMPARATOR);
         this.traitSkillInputs = new TreeSet<>(comparator);
 
-        for (Race race : Race.values()) addTrait(race, readOnlyMap);
+        for (Race race : races) addTrait(race, readOnlyMap);
         for (MoonCycle cycle : VALID_FOR_SKILL)
             addTrait(cycle, readOnlyMap);
 
