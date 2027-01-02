@@ -3,8 +3,8 @@
     -fx-base: #302920;
     -fx-background: #302920;
     -fx-control-inner-background: #3a3228;
-    -fx-focus-color: #5b9bd5;
-    -fx-faint-focus-color: #5b9bd522;
+    -fx-focus-color: #d49b38;
+    -fx-faint-focus-color: #d49b3822;
 
     -bg-deep:     #241f18;
     -bg:          #302920;
@@ -69,7 +69,7 @@
     -fx-text-fill: -text;
     -fx-prompt-text-fill: -text-muted;
 }
-.text-field:focused  { -fx-border-color: #5b9bd5; }
+.text-field:focused  { -fx-border-color: #d49b38; }
 .text-field:disabled { -fx-background-color: -bg; }
 
 .combo-box-base {
@@ -85,15 +85,8 @@
 .panel-list {
     -fx-background-color: -bg;
     -fx-border-width: 0;
-    -fx-background-insets: 0;
     -fx-padding: 6;
 }
-.panel-list .list-cell { -fx-background-color: transparent; }
-.panel-list .list-cell:filled:selected,
-.panel-list .list-cell:filled:selected:focused {
-    -fx-background-color: -bg-selected;
-}
-
 .unit-cell:filled {
     -fx-padding: 8 10 8 10;
     -fx-border-color: transparent transparent -border transparent;
@@ -276,3 +269,24 @@
 }
 .split-menu-button.calculate-split > .label:hover,
 .split-menu-button.calculate-split > .arrow-button:hover { -fx-background-color: #164d90; }
+
+.list-view {
+    -fx-background-color: -bg-deep;
+    -fx-border-color: -border;
+    -fx-background-insets: 0;
+}
+
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text;
+}
+
+.list-cell:filled:hover {
+    -fx-background-color: -bg-raised;
+}
+
+.list-cell:filled:selected,
+.list-cell:filled:selected:focused {
+    -fx-background-color: -bg-selected;
+    -fx-text-fill: -text;
+}

@@ -23,13 +23,22 @@
                     </HBox>
                 </VBox>
                 <VBox styleClass="section" spacing="7">
-                    <HBox spacing="7">
-                        <ComboBox fx:id="unitClassCombo" prefWidth="30" minWidth="30"/>
-                        <ToggleButton fx:id="leaderToggle" styleClass="icon-slot-btn"/>
+                    <HBox alignment="CENTER_LEFT" spacing="6">
+                        <ComboBox fx:id="unitClassCombo"
+                                  minWidth="25" prefWidth="25" maxWidth="25"
+                                  minHeight="25" prefHeight="25" maxHeight="25"/>
+                        <ToggleButton fx:id="leaderToggle" styleClass="icon-slot-btn"
+                                      minWidth="25" prefWidth="25" maxWidth="25"
+                                      minHeight="25" prefHeight="25" maxHeight="25"/>
 
                         <Region HBox.hgrow="ALWAYS"/>
-                        <ComboBox fx:id="moon1Combo" prefWidth="25" minWidth="25"/>
-                        <ComboBox fx:id="moon2Combo" prefWidth="25" minWidth="25"/>
+
+                        <ComboBox fx:id="moon1Combo"
+                                  minWidth="25" prefWidth="25" maxWidth="25"
+                                  minHeight="25" prefHeight="25" maxHeight="25"/>
+                        <ComboBox fx:id="moon2Combo"
+                                  minWidth="25" prefWidth="25" maxWidth="25"
+                                  minHeight="25" prefHeight="25" maxHeight="25"/>
                     </HBox>
                     <GridPane hgap="8" vgap="7">
                         <columnConstraints>
