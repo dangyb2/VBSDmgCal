@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import vbsdmgcal.model.Terrain;
 import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.skill.TraitSkillType;
@@ -177,12 +178,35 @@ final class StatBuilder {
     }
 
     /**
+     * Adds up the terrain's values for all of the unit's races. Terrain Null in the legion cancels them all;
+     * Troop Carrier in the division cancels only the penalties, and so does the unit's own Sun Adapted by day
+     * or Night Adapted by night.
+     */
+    private static void applyTerrain(Combatant self, Terrain terrain, TimeOfDay timeOfDay) {
+        if (total(self.legion(), Skill.TERRAIN_NULL) > 0) return;
+        boolean noPenalty = total(self.division(), Skill.TROOP_CARRIER) > 0
+                || (timeOfDay == TimeOfDay.DAY && self.hasSkill(Skill.SUN_ADAPTED))
+                || (timeOfDay == TimeOfDay.NIGHT && self.hasSkill(Skill.NIGHT_ADAPTED));
+        int percent = 0;
+        for (Race race : Race.VALID_OWNED_RACE)
+            if (self.hasTrait(race))
+                percent += noPenalty ? Math.max(0, terrain.effectOn(race)) : terrain.effectOn(race);
+        double modifier = Math.max(0, 100 + percent) / 100.0;
+        self.getCombatStats().set(
+                (int) (self.getCombatStats().getAtk() * modifier),
+                (int) (self.getCombatStats().getDef() * modifier),
+                (int) (self.getCombatStats().getSpd() * modifier));
+    }
+
+    /**
      * @param dispelled when true, builds the stats the unit has once Dispel Attack has stripped everything
      *                  it gained from its division. Berserk, Sun Worship and Nocturnal stay. Penalties from the opponent, moon cycle and the
      *                  night penalty still apply.
      */
     static void buildStats(Combatant self, Combatant opponent, TimeOfDay timeOfDay, MoonCycle moonCycle,
-                           boolean dispelled) {
+                           Terrain terrain, boolean dispelled) {
+        self.setWall(terrain.wall() + total(self.legion(), Skill.WALL_BUILDER)
+                - total(opponent.legion(), Skill.WALL_BREAKER));
         self.getCombatStats().defer();
         if (!dispelled) {
             addFlatAllyBuffs(self);
@@ -202,6 +226,7 @@ final class StatBuilder {
                 (int) (self.getCombatStats().getAtk() * modifier),
                 (int) (self.getCombatStats().getDef() * modifier),
                 (int) (self.getCombatStats().getSpd() * modifier));
+        applyTerrain(self, terrain, timeOfDay);
         if (self.hasSkill(Skill.BERSERK))
             self.getCombatStats().setWis(1);
         if (timeOfDay == TimeOfDay.NONE) return;

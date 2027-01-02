@@ -12,6 +12,11 @@ public final class SkillLoadOut {
     private final Map<TraitSkill, Integer> traitSkills = new TreeMap<>();    @NotNull
     private final SkillSource source;
 
+    /** Base skill slots in the order they were filled, for Fool's Lie. A null key is a skill the app ignores. */
+    private final List<Slot> slots = new ArrayList<>();
+
+    private record Slot(Object key, int level) {}
+
     public SkillLoadOut(@NotNull SkillSource source) {
         this.source = Objects.requireNonNull(source);
     }
@@ -49,6 +54,8 @@ public final class SkillLoadOut {
             restoreEntry(map, key, previous);
             throw new IllegalArgumentException("Exceeded max skill slots (" + source.max + ")");
         }
+        // A skill that was removed and added back keeps its old slot.
+        if (countsTowardMax && (previous != null || !hasSlot(key))) addSlot(key, level);
     }
 
     private <T> void setInMap(Map<T, Integer> map, T key, int level, boolean countsTowardMax) {
@@ -63,6 +70,44 @@ public final class SkillLoadOut {
             restoreEntry(map, key, previous);
             throw new IllegalArgumentException("Exceeded max skill slots (" + source.max + ")");
         }
+        if (countsTowardMax && level > 0 && !hasSlot(key)) addSlot(key, level);
+    }
+
+    private void addSlot(Object key, int level) {
+        if (source == SkillSource.BASE) slots.add(new Slot(key, level));
+    }
+
+    private boolean hasSlot(Object key) {
+        return slots.stream().anyMatch(slot -> key.equals(slot.key()));
+    }
+
+    /** Records a slot taken by a skill that has no effect in the calculator. */
+    public void addBlankSlot() {
+        addSlot(null, 0);
+    }
+
+    /** Removes the skills in the first {@code count} filled slots. */
+    public void disableFirstSlots(int count) {
+        int i = 0;
+        while (count > 0 && i < slots.size()) {
+            Slot slot = slots.get(i);
+            Object key = slot.key();
+            if (key instanceof Skill s && !normalSkills.containsKey(s)
+                    || key instanceof TraitSkill t && !traitSkills.containsKey(t)) {
+                i++; // the user removed this skill, so the slot is empty
+                continue;
+            }
+            slots.remove(i);
+            count--;
+            if (key instanceof Skill skill) disable(normalSkills, skill, slot);
+            else if (key instanceof TraitSkill trait) disable(traitSkills, trait, slot);
+        }
+    }
+
+    /** Takes one slot's level away, or the whole skill if no other slot holds it. */
+    private <T> void disable(Map<T, Integer> map, T key, Slot slot) {
+        if (hasSlot(key) && map.get(key) > slot.level()) map.put(key, map.get(key) - slot.level());
+        else map.remove(key);
     }
 
     private static <T> void restoreEntry(Map<T, Integer> map, T key, Integer previous) {
@@ -216,6 +261,7 @@ public final class SkillLoadOut {
         SkillLoadOut c = new SkillLoadOut(source);
         c.normalSkills.putAll(normalSkills);
         c.traitSkills.putAll(traitSkills);
+        c.slots.addAll(slots);
         return c;
     }
 

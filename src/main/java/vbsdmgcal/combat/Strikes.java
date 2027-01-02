@@ -105,10 +105,10 @@ final class Strikes {
         double blockModifier = flags.blocked ? BLOCK_DMG_MODIFIER : 1;
         boolean critted = roll(rng, critChance);
         if (critted)
-            return (int) (baseDmgFormula(striker, (int) (target.getCombatStats().getDef() * strike.defCritModifier()))
+            return (int) (baseDmgFormula(striker, (int) (target.getCombatStats().getDef() * strike.defCritModifier()) + target.getWallDef())
                     * strike.critMul() * strike.nonCritMul() * blockModifier);
         if (roll(rng, strike.parryChance())) return MISS;
-        return (int) (baseDmgFormula(striker, (int) (target.getCombatStats().getDef() * strike.defNonCritModifier()))
+        return (int) (baseDmgFormula(striker, (int) (target.getCombatStats().getDef() * strike.defNonCritModifier()) + target.getWallDef())
                 * strike.nonCritMul() * blockModifier);
     }
 

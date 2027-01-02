@@ -3,6 +3,7 @@ package vbsdmgcal.combat;
 
 import java.util.ArrayList;
 import org.jetbrains.annotations.NotNull;
+import vbsdmgcal.model.Terrain;
 import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.model.skill.Skill;
 import vbsdmgcal.model.trait.MoonCycle;
@@ -24,20 +25,22 @@ public class Fight {
                                       @NotNull Unit defenderUnit, @NotNull List<Unit> defenderAllies,
                                       @NotNull List<List<Unit>> defenderLegion,
                                       @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
-                                      int numberOfTurns) {
+                                      @NotNull Terrain terrain, int numberOfTurns) {
         Objects.requireNonNull(attackerUnit);
         Objects.requireNonNull(defenderUnit);
         Objects.requireNonNull(moonCycle);
         Objects.requireNonNull(timeOfDay);
+        Objects.requireNonNull(terrain);
         SimResult r = simulate(attackerUnit, attackerAllies, attackerLegion, defenderUnit, defenderAllies,
-                defenderLegion, timeOfDay, moonCycle, numberOfTurns, TRIALS, System.nanoTime());
+                defenderLegion, timeOfDay, moonCycle, terrain, numberOfTurns, TRIALS, System.nanoTime());
         return new DamageResult(100.0 - r.avgAvoidPercent(), r.avgCritPercent(),
                 r.meanDealt(), r.meanTaken());
     }
 
     /** Gives every teammate and legion member the WIS it has in battle, which its heals use. */
     private static void buildHealerWis(Combatant self, Unit selfUnit, List<Unit> allies, List<List<Unit>> others,
-                                       Combatant opponent, TimeOfDay timeOfDay, MoonCycle moonCycle) {
+                                       Combatant opponent, TimeOfDay timeOfDay, MoonCycle moonCycle,
+                                      Terrain terrain) {
         List<List<Unit>> divisions = new ArrayList<>();
         List<Unit> own = new ArrayList<>();
         own.add(selfUnit);
@@ -56,7 +59,7 @@ public class Fight {
                 Combatant healer = new Combatant(unit, self.isAttacker());
                 healer.setAllies(mates);
                 healer.setOtherDivisions(rest);
-                buildStats(healer, opponent, timeOfDay, moonCycle, false);
+                buildStats(healer, opponent, timeOfDay, moonCycle, terrain, false);
                 members.get(next++).getCombatStats().setWis(healer.getCombatStats().getWis());
             }
         }
@@ -64,7 +67,7 @@ public class Fight {
 
     public static SimResult simulate(Unit attackerUnit, List<Unit> attackerAllies, List<List<Unit>> attackerLegion,
                                      Unit defenderUnit, List<Unit> defenderAllies, List<List<Unit>> defenderLegion,
-                                     TimeOfDay timeOfDay, MoonCycle moonCycle, int turns,
+                                     TimeOfDay timeOfDay, MoonCycle moonCycle, Terrain terrain, int turns,
                                      int trials, long seed) {
         // Assist skills first, so that everything after sees the units as they fight.
         List<List<Unit>> attackers = new ArrayList<>();
@@ -78,6 +81,7 @@ public class Fight {
         defenders.add(Assists.division(defenderUnit, defenderAllies));
         defenders.addAll(defenderLegion);
         defenders = Assists.apply(defenders);
+        FoolsLie.apply(attackers, defenders); // before any stats or skills are read
         defenderUnit = defenders.getFirst().getFirst();
         defenderAllies = defenders.getFirst().subList(1, defenders.getFirst().size());
         defenderLegion = defenders.subList(1, defenders.size());
@@ -96,12 +100,12 @@ public class Fight {
         Combatant defenderDispelled = new Combatant(defender);
 
         // deterministic setup, done once
-        buildHealerWis(attacker, attackerUnit, attackerAllies, attackerLegion, defender, timeOfDay, moonCycle);
-        buildHealerWis(defender, defenderUnit, defenderAllies, defenderLegion, attacker, timeOfDay, moonCycle);
-        buildStats(attacker, defender, timeOfDay, moonCycle, false);
-        buildStats(defender, attacker, timeOfDay, moonCycle, false);
-        buildStats(attackerDispelled, defender, timeOfDay, moonCycle, true);
-        buildStats(defenderDispelled, attacker, timeOfDay, moonCycle, true);
+        buildHealerWis(attacker, attackerUnit, attackerAllies, attackerLegion, defender, timeOfDay, moonCycle, terrain);
+        buildHealerWis(defender, defenderUnit, defenderAllies, defenderLegion, attacker, timeOfDay, moonCycle, terrain);
+        buildStats(attacker, defender, timeOfDay, moonCycle, terrain, false);
+        buildStats(defender, attacker, timeOfDay, moonCycle, terrain, false);
+        buildStats(attackerDispelled, defender, timeOfDay, moonCycle, terrain, true);
+        buildStats(defenderDispelled, attacker, timeOfDay, moonCycle, terrain, true);
         TrialRunner runner = new TrialRunner(attacker, defender,
                 TrialRunner.Snapshot.of(attacker, attackerDispelled),
                 TrialRunner.Snapshot.of(defender, defenderDispelled),

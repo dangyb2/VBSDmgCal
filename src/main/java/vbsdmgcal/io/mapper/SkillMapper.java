@@ -129,6 +129,11 @@ public class SkillMapper {
             case "リカバリ" -> Skill.RECOVERY;
             case "リバイブ" -> Skill.REVIVE;
             case "不殺の誓" -> Skill.PACIFIST;
+            case "愚者の嘘" -> Skill.FOOLS_LIE;
+            case "地形無効" -> Skill.TERRAIN_NULL;
+            case "兵士運搬" -> Skill.TROOP_CARRIER;
+            case "城壁構築" -> Skill.WALL_BUILDER;
+            case "城壁崩し" -> Skill.WALL_BREAKER;
             default -> null;
         };
     }

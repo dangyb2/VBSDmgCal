@@ -33,6 +33,8 @@ public class Combatant {
     private final SkillLoadOut skills;
     private final boolean isAttacker;
     private final int level;
+    /** DEF from walls. Kept apart from combatStats so that nothing reduces or scales it. */
+    private int wallDef;
     private final Ailments ailments = new Ailments();
     /** The other members of this unit's division. They give buffs and debuffs but do not fight. */
     private List<Combatant> allies = List.of();
@@ -59,6 +61,7 @@ public class Combatant {
         Objects.requireNonNull(combatant);
         this.unit = combatant.unit;
         this.fortune = combatant.fortune;
+        this.wallDef = combatant.wallDef;
         this.name = combatant.name;
         this.moonCycle1 = combatant.moonCycle1;
         this.moonCycle2 = combatant.moonCycle2;
@@ -200,6 +203,14 @@ public class Combatant {
     public double getMoonCycleModifier(@NotNull MoonCycle moonCycle) {
         Objects.requireNonNull(moonCycle);
         return moonCycle1.getModifierAgainst(moonCycle) + moonCycle2.getModifierAgainst(moonCycle);
+    }
+
+    int getWallDef() {
+        return wallDef;
+    }
+
+    void setWall(int wall) {
+        wallDef = (int) Math.sqrt(Math.max(0, wall));
     }
 
     public int getLevel() {

@@ -131,6 +131,8 @@ public enum Skill {
     FOOLS_LIE(SkillSource.BASE.max, Scope.LEGION_ALL),
     TERRAIN_NULL(1,Scope.LEGION_ALL),
     TROOP_CARRIER(1,Scope.DIVISION_ALL),
+    WALL_BUILDER(Scope.LEGION_ALL),
+    WALL_BREAKER(Scope.LEGION_ALL),
     ;
 
     public static final int DEFAULT_CAP = 999;

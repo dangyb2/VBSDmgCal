@@ -14,6 +14,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import org.jetbrains.annotations.NotNull;
 import vbsdmgcal.combat.Fight;
+import vbsdmgcal.model.Terrain;
 import vbsdmgcal.model.TimeOfDay;
 import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.unit.Unit;
@@ -89,7 +90,8 @@ public class TableController {
     }
 
 
-    public void updateDamagePotential(List<Unit> attackers, List<Unit> defenders, @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle, int numberOfTurns) {
+    public void updateDamagePotential(List<Unit> attackers, List<Unit> defenders, @NotNull TimeOfDay timeOfDay, @NotNull MoonCycle moonCycle,
+                                      @NotNull Terrain terrain, int numberOfTurns) {
         Objects.requireNonNull(timeOfDay);
         List<Unit> atk = attackers.stream().map(Unit::copy).toList();   // snapshot: the user may edit while this runs
         List<Unit> def = defenders.stream().map(Unit::copy).toList();
@@ -100,7 +102,8 @@ public class TableController {
                 return def.parallelStream()
                         .flatMap(d -> atk.stream().map(a -> {
                             DamageResult r = Fight.dmgCal(a, a.getTeammates(), a.getOtherDivisions(),
-                                    d, d.getTeammates(), d.getOtherDivisions(), timeOfDay, moonCycle, numberOfTurns);
+                                    d, d.getTeammates(), d.getOtherDivisions(), timeOfDay, moonCycle,
+                                    terrain, numberOfTurns);
                             return new DamagePotential(a.getName(), d.getName(),
                                     r.hitChance(), r.critChance(), r.avgDmg(), r.avgDmgTaken());
                         }))

@@ -35,6 +35,8 @@ import vbsdmgcal.combat.Assists;
 import vbsdmgcal.model.skill.AssistSkillInstance;
 import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.TimeOfDay;
+import vbsdmgcal.model.Terrain;
+import vbsdmgcal.io.GameDataLoader;
 import vbsdmgcal.controller.unitdialouge.UnitDialogueController;
 import vbsdmgcal.io.FileManager;
 import vbsdmgcal.io.UnitRole;
@@ -93,6 +95,9 @@ public class DmgCalController {
     private Button timeOfDayBtn;
     @FXML
     private ComboBox<MoonCycle> moonCombo;
+    @FXML
+    private ComboBox<Terrain> terrainCombo;
+    private final List<Terrain> terrains = GameDataLoader.loadTerrains();
     private TimeOfDay timeOfDay = TimeOfDay.NONE;
     private static final Map<String, Image> ICON_CACHE = new ConcurrentHashMap<>();
     private final File defaultDir = new File(System.getProperty("user.dir"));
@@ -206,6 +211,7 @@ public class DmgCalController {
                     return c;
                 }));
         moonCombo.setValue(MoonCycle.NONE);
+        terrainCombo.setValue(Terrain.NONE);
         setupTimeOfDayButton();
         Platform.runLater(() -> {
             Stage stage = (Stage) attackerView.getScene().getWindow();
@@ -367,6 +373,18 @@ public class DmgCalController {
         t.getStyleClass().addAll("loadout-text", "source-assist");
         flow.getChildren().add(t);
     }
+    /** Offers the terrains for the chosen time, keeping the picked place if it has a version for that time. */
+    private void showTerrains() {
+        Terrain picked = terrainCombo.getValue();
+        boolean night = timeOfDay == TimeOfDay.NIGHT;
+        List<Terrain> shown = timeOfDay == TimeOfDay.NONE ? List.of(Terrain.NONE)
+                : terrains.stream().filter(t -> t == Terrain.NONE || t.isNight() == night).toList();
+        terrainCombo.getItems().setAll(shown);
+        terrainCombo.setValue(shown.stream()
+                .filter(t -> picked != null && t.baseName().equals(picked.baseName()))
+                .findFirst().orElse(Terrain.NONE));
+    }
+
     private void setupTimeOfDayButton() {
         ImageView iconView = new ImageView();
         iconView.setFitWidth(18);
@@ -376,6 +394,9 @@ public class DmgCalController {
 
         Runnable refresh = () -> {
             boolean isNone = (timeOfDay == null || timeOfDay == TimeOfDay.NONE);
+            // Terrain can only be picked for a battle that is set to day or night.
+            terrainCombo.setDisable(isNone);
+            showTerrains();
             if (isNone) {
                 if (!timeOfDayBtn.getStyleClass().contains("empty-slot")) {
                     timeOfDayBtn.getStyleClass().add("empty-slot");
@@ -633,7 +654,7 @@ public class DmgCalController {
             Parent root = loader.load();
             TableController tableController = loader.getController();
             tableController.updateDamagePotential(attackers, defenders, timeOfDay,
-                    moonCombo.getValue(), numberOfTurnsSpinner.getValue());
+                    moonCombo.getValue(), terrainCombo.getValue(), numberOfTurnsSpinner.getValue());
             Stage stage = new Stage();
             stage.setTitle("Damage Potential Table");
             stage.setScene(new Scene(root));

@@ -6,6 +6,7 @@ import com.google.gson.reflect.TypeToken;
 import vbsdmgcal.io.dto.*;
 import vbsdmgcal.io.mapper.*;
 import vbsdmgcal.model.Medal;
+import vbsdmgcal.model.Terrain;
 import vbsdmgcal.model.trait.MoonCycle;
 import vbsdmgcal.model.trait.Trait;
 import vbsdmgcal.model.trait.UnitClass;
@@ -41,6 +42,24 @@ public class GameDataLoader {
     private static final List<GenericTitle> genericSuffixDatabase = new ArrayList<>();
     private static final Map<String, GenericTitle> heroTitlePieces = new HashMap<>();
     private static final Set<String> heroIds = new HashSet<>();
+
+    /** "No terrain" first, then every terrain in the data file. */
+    public static List<Terrain> loadTerrains() {
+        List<Terrain> out = new ArrayList<>();
+        out.add(Terrain.NONE);
+        nameDictionary.putAll(read("/data/Translations.json", new TypeToken<Map<String, String>>() {
+        }.getType()));
+        for (TerrainDTO d : readArray("/data/TerrainData.json", TerrainDTO[].class))
+            {
+            Terrain terrain = new Terrain(d.name(), d.name(), d.effect(), d.wall());
+            // Night versions reuse the day translation unless they have one of their own.
+            String label = nameDictionary.containsKey(d.name()) || !terrain.isNight()
+                    ? translate(d.name())
+                    : "Night - " + translate(terrain.baseName());
+            out.add(new Terrain(d.name(), label, d.effect(), d.wall()));
+        }
+        return out;
+    }
 
     public static Catalog loadAllData() {
         LoadReport report = new LoadReport();
@@ -116,9 +135,13 @@ public class GameDataLoader {
             else if (name.endsWith("特攻")) out.putSlay(trait, power);
             else if (name.endsWith("活性")) out.putBoost(trait, power);
             else if (name.endsWith("指揮")) out.putCommand(trait, power);
-            else report.unmappedSkill(name);
+            else {
+                out.addBlankSlot();
+                report.unmappedSkill(name);
+            }
             return;
         }
+        out.addBlankSlot();
         report.unmappedSkill(name);
     }
 
