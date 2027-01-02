@@ -47,6 +47,8 @@ import vbsdmgcal.model.skill.SkillSource;
 import vbsdmgcal.io.Catalog;
 import vbsdmgcal.io.LoadReport;
 import vbsdmgcal.ui.IconCombo;
+import vbsdmgcal.util.ComboUtil;
+import org.controlsfx.control.SearchableComboBox;
 import vbsdmgcal.ui.SourceStyle;
 import java.io.File;
 import java.io.IOException;
@@ -96,7 +98,7 @@ public class DmgCalController {
     @FXML
     private ComboBox<MoonCycle> moonCombo;
     @FXML
-    private ComboBox<Terrain> terrainCombo;
+    private SearchableComboBox<Terrain> terrainCombo;
     private final List<Terrain> terrains = GameDataLoader.loadTerrains();
     private TimeOfDay timeOfDay = TimeOfDay.NONE;
     private static final Map<String, Image> ICON_CACHE = new ConcurrentHashMap<>();
@@ -211,6 +213,8 @@ public class DmgCalController {
                     return c;
                 }));
         moonCombo.setValue(MoonCycle.NONE);
+        // Typing a filter that hides the picked terrain must not clear the pick.
+        ComboUtil.keepValueOnFilter(terrainCombo, () -> false);
         terrainCombo.setValue(Terrain.NONE);
         setupTimeOfDayButton();
         Platform.runLater(() -> {

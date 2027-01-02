@@ -5,6 +5,7 @@
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
+<?import org.controlsfx.control.SearchableComboBox?>
 <VBox xmlns:fx="http://javafx.com/fxml"
       fx:controller="vbsdmgcal.controller.DmgCalController"
       stylesheets="@../css/style.css">
@@ -89,7 +90,7 @@
                 <Button fx:id="timeOfDayBtn" styleClass="icon-slot"
                         prefWidth="28" minWidth="28" prefHeight="28" minHeight="28"/>
                 <ComboBox fx:id="moonCombo" prefWidth="36" minWidth="36" prefHeight="28"/>
-                <ComboBox fx:id="terrainCombo" prefWidth="150" prefHeight="28"/>
+                <SearchableComboBox fx:id="terrainCombo" prefWidth="150" prefHeight="28"/>
             </HBox>
         </VBox>
 
