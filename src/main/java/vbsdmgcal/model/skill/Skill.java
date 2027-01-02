@@ -127,7 +127,10 @@ public enum Skill {
     SELF_DESTRUCT_BARRIER(100),
     RECOVERY(100),
     REVIVE(100, Scope.DIVISION_ALL),
-    PACIFIST(1), // attacks and counters leave the target at 1 HP or more
+    PACIFIST(1),
+    FOOLS_LIE(SkillSource.BASE.max, Scope.LEGION_ALL),
+    TERRAIN_NULL(1,Scope.LEGION_ALL),
+    TROOP_CARRIER(1,Scope.DIVISION_ALL),
     ;
 
     public static final int DEFAULT_CAP = 999;
